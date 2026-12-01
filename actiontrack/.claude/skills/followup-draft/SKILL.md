@@ -34,7 +34,9 @@ The `actiontrack` CLI builds the email; it never contacts Gmail.
 3. Ask for explicit approval to create a draft. If the user does not clearly
    approve, stop; nothing is created.
 4. Create the draft with the draft-creation tool, using the payload's `to`,
-   `subject` and `body` unchanged.
+   `subject` and `body` unchanged. The tool takes `to` as a list, so pass the
+   payload's single address as a one-item list (`["<payload to>"]`); do not
+   change the address itself. `body` is plain text, so do not add Markdown.
 5. Report success only if the tool returned a draft id; include the id. If it
    returned an error or no id, tell the user the draft was **not** created,
    give the reason, do not record anything, and stop.
