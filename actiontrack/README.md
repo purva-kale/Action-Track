@@ -1,6 +1,6 @@
 # actiontrack
 
-A local command-line tool that reads Markdown meeting notes, extracts action items (owner, due date, status, source file and line), stores them in a local SQLite database, links repeated commitments across meetings into one **chain**, and builds follow-up emails per owner. It never sends email and never contacts Gmail itself.
+A local command-line tool that reads Markdown meeting notes, extracts action items (owner, due date, status, source file and line), stores them in a local SQLite database, links repeated commitments across meetings into one **chain**, and builds follow-up emails per owner. It never sends email. It contacts Gmail only when you ask it to create a **draft** (`followup --create-draft`).
 
 - Parsing is deterministic (no LLM).
 - Your notes are read-only. The tool never modifies, renames or deletes them.
@@ -147,9 +147,54 @@ Refusals (exit 1): ambiguous owner (candidates listed by name), unknown owner, o
 
 Due dates are never guessed. "by Friday" means the first Friday strictly after the meeting date. Items with no due date are never overdue.
 
-## Drafting in Gmail (draft only)
+## Gmail drafts from the CLI (draft only)
 
-The CLI has no Gmail code and never sends anything. Creating a Gmail draft is done by a Claude Code skill at `.claude/skills/followup-draft/SKILL.md`, which runs `followup`, shows you the email and waits for your approval before creating a draft. You review and send manually in Gmail. See the skill for its exact steps.
+`followup --owner "<name>" --create-draft` creates **one Gmail draft**. The tool never sends, answers or relays email: its only Gmail request is "create a draft". You review the draft in Gmail and send it yourself.
+
+### One-time setup
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create or pick a project and **enable the Gmail API**.
+2. Configure the OAuth consent screen (type *External* is fine for personal use; add yourself as a test user).
+3. Create credentials: **OAuth client ID**, application type **Desktop app**. Download the client JSON.
+4. Keep that file **outside this repository** (it is a credential) and point the tool at it:
+   ```bash
+   export ACTIONTRACK_GMAIL_CREDENTIALS="$HOME/secrets/actiontrack-client.json"   # or pass --gmail-credentials <path>
+   ```
+5. Sign in once. This prints a URL, you open it in your browser and approve, and the tool listens on `127.0.0.1` (random port, 3-minute limit) for the redirect:
+   ```bash
+   go run ./cmd/actiontrack gmail-auth
+   ```
+   The token is cached next to the database as `.actiontrack/gmail-token.json` (file mode 0600, folder 0700, git-ignored) and refreshed automatically. Run `gmail-auth` again if Google revokes it.
+
+### Create a draft
+
+```bash
+go run ./cmd/actiontrack followup --owner "Karan Joshi" --create-draft
+```
+
+It prints the full email, asks `Create Gmail draft? [y/N]` (only `y` or `yes` continues; anything else aborts with exit 0 and creates nothing), creates the draft and records it so the same email is not drafted twice. On success it prints `Draft created: <id>. Nothing was sent; review it in Gmail Drafts and send manually.` Success is claimed only when Gmail returned a draft id.
+
+| Flag | Meaning |
+|---|---|
+| `--create-draft` | Create the Gmail draft after confirmation. Cannot be combined with `--json` or `--record-draft`. |
+| `--yes` | Skip the confirmation prompt (the email is still printed first). |
+| `--force` | Create another draft even though this exact email (same owner and hash) is already recorded. Without it the run is refused with exit 1. |
+| `--gmail-credentials <path>` | Google client JSON (overrides `ACTIONTRACK_GMAIL_CREDENTIALS`). |
+
+Exit codes: `0` draft created, or you declined the prompt, or there is nothing to send; `1` Gmail is not set up or not signed in (the message says which step to run), Gmail returned an error or no draft id, an owner refusal, or a refused duplicate; `2` usage error. A Gmail failure records nothing and is **not retried**, because a retry could create a second draft.
+
+The owner rules are unchanged: an ambiguous name, an owner without an email address or an unknown owner is refused before any Gmail call.
+
+### Scope caveat
+
+Google offers no draft-only OAuth scope. The tool requests `https://www.googleapis.com/auth/gmail.compose`, the narrowest scope that allows creating drafts; it also technically permits other compose-type actions. The draft-only guarantee is enforced by this tool's code (one `POST` to the drafts collection, checked by tests that fail if any other Gmail call is added) and not by the token. Treat the client file and token like passwords, and revoke access at <https://myaccount.google.com/permissions> if you stop using the tool.
+
+### Claude Code skills
+
+Two skills do the same job with Claude Code in the loop (the email is shown and approval is asked before anything is created):
+
+- `.claude/skills/followup-draft-cli/SKILL.md`: drives this CLI (`followup`, then `followup --create-draft --yes`). Allowed tools are only those two CLI commands.
+- `.claude/skills/followup-draft/SKILL.md`: uses the Claude Code Gmail connector's draft tool instead of the CLI's own Gmail connection. `.claude/settings.json` denies every other Gmail connector tool.
 
 ## Troubleshooting
 

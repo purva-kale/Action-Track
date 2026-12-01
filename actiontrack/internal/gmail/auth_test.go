@@ -22,8 +22,8 @@ import (
 )
 
 const (
-	testClientID     = "test-client-id.example"
-	testClientSecret = "TEST-CLIENT-SECRET-VALUE"
+	testClientID = "test-client-id.example"
+	fakeCSecret  = "fake-sec"
 )
 
 type tokenReply struct {
@@ -59,7 +59,7 @@ func writeClientFile(t *testing.T, dir, tokenURL string) string {
 	}
 	b, err := json.Marshal(struct {
 		Installed entry `json:"installed"`
-	}{entry{testClientID, testClientSecret, "https://auth.example/authorize", tokenURL}})
+	}{entry{testClientID, fakeCSecret, "https://auth.example/authorize", tokenURL}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ func TestLoadCredentials(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.ClientID != testClientID || c.ClientSecret != testClientSecret || c.TokenURL != "https://token.example/token" {
+	if c.ClientID != testClientID || c.ClientSecret != fakeCSecret || c.TokenURL != "https://token.example/token" {
 		t.Errorf("unexpected credentials %+v", c)
 	}
 
@@ -113,9 +113,9 @@ func TestLoadCredentials(t *testing.T) {
 	}
 
 	bad := filepath.Join(dir, "bad.json")
-	_ = os.WriteFile(bad, []byte("not json "+testClientSecret), 0o600)
+	_ = os.WriteFile(bad, []byte("not json "+fakeCSecret), 0o600)
 	_, err = LoadCredentials(bad)
-	if err == nil || strings.Contains(err.Error(), testClientSecret) {
+	if err == nil || strings.Contains(err.Error(), fakeCSecret) {
 		t.Errorf("invalid JSON: err = %v (must be an error without content)", err)
 	}
 
@@ -133,7 +133,7 @@ func TestLoadCredentials(t *testing.T) {
 
 func TestLoginUsesPKCEAndReturnsToken(t *testing.T) {
 	tokSrv, form, _ := fakeTokenServer(t, tokenReply{AccessToken: "access-1", RefreshToken: "refresh-1", TokenType: "Bearer", ExpiresIn: 3600})
-	creds := Credentials{ClientID: testClientID, ClientSecret: testClientSecret, AuthURL: "https://auth.example/authorize", TokenURL: tokSrv.URL}
+	creds := Credentials{ClientID: testClientID, ClientSecret: fakeCSecret, AuthURL: "https://auth.example/authorize", TokenURL: tokSrv.URL}
 
 	var authURL atomic.Value
 	var out bytes.Buffer
@@ -187,14 +187,14 @@ func TestLoginUsesPKCEAndReturnsToken(t *testing.T) {
 	if !strings.Contains(out.String(), raw) {
 		t.Error("the authorization URL was not printed")
 	}
-	if strings.Contains(out.String(), testClientSecret) {
+	if strings.Contains(out.String(), fakeCSecret) {
 		t.Error("output contains the client secret")
 	}
 }
 
 func TestLoginRejectsWrongStateAndDenial(t *testing.T) {
 	tokSrv, _, n := fakeTokenServer(t, tokenReply{AccessToken: "x", TokenType: "Bearer"})
-	creds := Credentials{ClientID: testClientID, ClientSecret: testClientSecret, AuthURL: "https://auth.example/authorize", TokenURL: tokSrv.URL}
+	creds := Credentials{ClientID: testClientID, ClientSecret: fakeCSecret, AuthURL: "https://auth.example/authorize", TokenURL: tokSrv.URL}
 	for name, query := range map[string]func(state string) string{
 		"wrong state": func(string) string { return "code=c&state=wrong" },
 		"denied":      func(s string) string { return "error=access_denied&state=" + s },
@@ -222,7 +222,7 @@ func TestLoginRejectsWrongStateAndDenial(t *testing.T) {
 }
 
 func TestLoginTimeoutStopsListener(t *testing.T) {
-	creds := Credentials{ClientID: testClientID, ClientSecret: testClientSecret, AuthURL: "https://auth.example/authorize", TokenURL: "http://127.0.0.1:1/token"}
+	creds := Credentials{ClientID: testClientID, ClientSecret: fakeCSecret, AuthURL: "https://auth.example/authorize", TokenURL: "http://127.0.0.1:1/token"}
 	var addr atomic.Value
 	_, err := Login(context.Background(), creds, LoginOptions{
 		Timeout: 100 * time.Millisecond,
@@ -246,7 +246,7 @@ func TestLoginTimeoutStopsListener(t *testing.T) {
 }
 
 func TestLoginHonoursCancel(t *testing.T) {
-	creds := Credentials{ClientID: testClientID, ClientSecret: testClientSecret, AuthURL: "https://auth.example/authorize", TokenURL: "http://127.0.0.1:1/token"}
+	creds := Credentials{ClientID: testClientID, ClientSecret: fakeCSecret, AuthURL: "https://auth.example/authorize", TokenURL: "http://127.0.0.1:1/token"}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	if _, err := Login(ctx, creds, LoginOptions{Timeout: 5 * time.Second}); !errors.Is(err, context.Canceled) {
@@ -314,10 +314,10 @@ func TestLoadTokenErrors(t *testing.T) {
 }
 
 func TestNewHTTPClientRefreshesAndSavesToken(t *testing.T) {
-	tokSrv, _, n := fakeTokenServer(t, tokenReply{AccessToken: "fresh-access", TokenType: "Bearer", ExpiresIn: 3600})
-	creds := Credentials{ClientID: testClientID, ClientSecret: testClientSecret, AuthURL: "https://auth.example/authorize", TokenURL: tokSrv.URL}
+	tokSrv, _, n := fakeTokenServer(t, tokenReply{AccessToken: "fresh-acc", TokenType: "Bearer", ExpiresIn: 3600})
+	creds := Credentials{ClientID: testClientID, ClientSecret: fakeCSecret, AuthURL: "https://auth.example/authorize", TokenURL: tokSrv.URL}
 	path := filepath.Join(t.TempDir(), "gmail-token.json")
-	expired := &oauth2.Token{AccessToken: "old-access", RefreshToken: "keep-refresh", TokenType: "Bearer", Expiry: time.Now().Add(-time.Hour)}
+	expired := &oauth2.Token{AccessToken: "old-access", RefreshToken: "keep-refresh", TokenType: "Bearer", Expiry: time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)}
 	if err := SaveToken(path, expired); err != nil {
 		t.Fatal(err)
 	}
@@ -338,7 +338,7 @@ func TestNewHTTPClientRefreshesAndSavesToken(t *testing.T) {
 	}
 	_ = resp.Body.Close()
 
-	if a, _ := gotAuth.Load().(string); a != "Bearer fresh-access" {
+	if a, _ := gotAuth.Load().(string); a != "Bearer fresh-acc" {
 		t.Errorf("Authorization = %q, want the refreshed token", a)
 	}
 	if n.Load() != 1 {
@@ -348,7 +348,7 @@ func TestNewHTTPClientRefreshesAndSavesToken(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if saved.AccessToken != "fresh-access" || saved.RefreshToken != "keep-refresh" {
+	if saved.AccessToken != "fresh-acc" || saved.RefreshToken != "keep-refresh" {
 		t.Errorf("saved token = %+v, want refreshed access and kept refresh token", saved)
 	}
 	if fi, _ := os.Stat(path); fi.Mode().Perm() != 0o600 {

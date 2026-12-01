@@ -29,6 +29,13 @@ const (
 type Env struct {
 	Now    func() time.Time
 	Getenv func(string) string
+	// Stdin answers the confirmation prompt of `followup --create-draft`.
+	// Nil means no input is available, so the prompt is declined.
+	Stdin io.Reader
+	// NewDrafter and Login are nil in production (the real Gmail client and
+	// browser login are used); tests inject fakes so no network is touched.
+	NewDrafter DrafterFactory
+	Login      LoginFunc
 }
 
 // Options holds the resolved global flags.
@@ -43,6 +50,7 @@ type Options struct {
 // filled in before any subcommand runs.
 type State struct {
 	Options  Options
+	env      Env
 	warnings int
 }
 
@@ -79,7 +87,7 @@ func ExitCode(err error, strict bool, warnings int) int {
 // NewRoot builds the root command. Subcommands added later read the resolved
 // global options from the returned State.
 func NewRoot(env Env) (*cobra.Command, *State) {
-	st := &State{}
+	st := &State{env: env}
 	var db, people, asOf string
 
 	root := &cobra.Command{

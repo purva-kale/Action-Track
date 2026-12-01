@@ -1,3 +1,5 @@
 .actiontrack/
 people.yaml
 *.db
+client_secret*.json
+gmail-token.json

@@ -340,14 +340,19 @@ func TestFollowupRecordDraftIsIdempotent(t *testing.T) {
 	}
 }
 
-// The command must hold no mail-service code (FR-10): scan its source.
-func TestFollowupSourceHasNoMailServiceCode(t *testing.T) {
+// Spec change (user decision): the command may call the internal/gmail
+// package to create drafts, but it holds no HTTP, OAuth or send-capable code
+// of its own: scan its source.
+func TestFollowupSourceHasNoSendOrRawMailServiceCode(t *testing.T) {
 	src, err := os.ReadFile("cmd_followup.go")
 	if err != nil {
 		t.Fatal(err)
 	}
 	lower := strings.ToLower(string(src))
-	for _, banned := range []string{"gmail", "send_message", "create_draft", "update_draft", "net/http", "net/smtp", "oauth"} {
+	for _, banned := range []string{
+		"send_message", "create_draft", "update_draft", "net/http", "net/smtp", "oauth",
+		"googleapis", "users.messages", "messages/send", "/send", "forward", "reply", "smtp",
+	} {
 		if strings.Contains(lower, banned) {
 			t.Errorf("cmd_followup.go contains %q", banned)
 		}

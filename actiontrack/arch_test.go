@@ -23,6 +23,7 @@ var forbidden = map[string][]string{
 	"email":  {"cli", "app", "store"},
 	"store":  {"cli", "app"},
 	"config": {"cli", "app", "store"},
+	"gmail":  {"cli", "app", "store", "model", "config"},
 	"app":    {"cli"},
 }
 

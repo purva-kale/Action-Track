@@ -10,7 +10,7 @@ import (
 )
 
 func run(args []string, stdout, stderr io.Writer, now func() time.Time) int {
-	return cli.Execute(args, stdout, stderr, cli.Env{Now: now, Getenv: os.Getenv})
+	return cli.Execute(args, stdout, stderr, cli.Env{Now: now, Getenv: os.Getenv, Stdin: os.Stdin})
 }
 
 // main is the only place the real clock is read.

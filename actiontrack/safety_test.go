@@ -174,12 +174,20 @@ func walk(t *testing.T, visit func(path, content string)) {
 	}
 }
 
-var sendCapable = regexp.MustCompile(`(?i)send_message|users\.messages\.(send|drafts\.send)|net/smtp|smtp\.|gmail\.googleapis\.com|` + gmailPrefix)
+var sendCapable = regexp.MustCompile(`(?i)send_message|users\.messages\.(send|drafts\.send)|net/smtp|smtp\.|` + gmailPrefix)
 
-// TC-SAF-03: production Go code has no Gmail access of any kind. Test files
-// are exempt because they hold the forbidden-name lists.
+// Spec change (user decision): the CLI creates Gmail drafts itself. The Gmail
+// API host and the drafts path may therefore appear in exactly one file.
+const gmailClientPath = "internal/gmail/client.go"
+
+var gmailAPI = regexp.MustCompile(`(?i)gmail\.googleapis\.com|/gmail/v1/`)
+
+// TC-SAF-03: production Go code has no send-capable name anywhere, and no
+// Gmail API reference outside internal/gmail/client.go. Test files are exempt
+// because they hold the forbidden-name lists.
 func TestGoCodeHasNoGmailOrSendPath(t *testing.T) {
 	var checked int
+	var clientSeen bool
 	walk(t, func(path, content string) {
 		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return
@@ -188,9 +196,19 @@ func TestGoCodeHasNoGmailOrSendPath(t *testing.T) {
 		if m := sendCapable.FindString(content); m != "" {
 			t.Errorf("%s contains send-capable or Gmail reference %q", path, m)
 		}
+		if path == gmailClientPath {
+			clientSeen = true
+			return
+		}
+		if m := gmailAPI.FindString(content); m != "" {
+			t.Errorf("%s references the Gmail API (%q); only %s may", path, m, gmailClientPath)
+		}
 	})
 	if checked == 0 {
 		t.Fatal("no Go files scanned")
+	}
+	if !clientSeen {
+		t.Errorf("%s not found", gmailClientPath)
 	}
 }
 
@@ -224,4 +242,109 @@ func TestSensitiveFilesAreGitignored(t *testing.T) {
 			t.Errorf(".gitignore is missing %q", want)
 		}
 	}
+}
+
+// Spec change: internal/gmail may create drafts and nothing else. Its
+// production source has no delivery, answer, relay or SMTP vocabulary, uses a
+// single HTTP method (POST) and a single API path (the drafts collection).
+func TestGmailPackageIsDraftOnly(t *testing.T) {
+	files, err := filepath.Glob("internal/gmail/*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var prod []string
+	for _, f := range files {
+		if !strings.HasSuffix(f, "_test.go") {
+			prod = append(prod, f)
+		}
+	}
+	if len(prod) == 0 {
+		t.Fatal("no production files in internal/gmail")
+	}
+	banned := []string{"messages/send", "messages.send", "/send", "reply", "forward", "smtp"}
+	var methods, paths int
+	for _, f := range prod {
+		src := readFile(t, f)
+		lower := strings.ToLower(src)
+		for _, w := range banned {
+			if strings.Contains(lower, w) {
+				t.Errorf("%s contains %q", f, w)
+			}
+		}
+		for _, m := range []string{"MethodGet", "MethodPut", "MethodPatch", "MethodDelete", "MethodHead"} {
+			if strings.Contains(src, "http."+m) {
+				t.Errorf("%s uses http.%s", f, m)
+			}
+		}
+		methods += strings.Count(src, "http.MethodPost")
+		paths += strings.Count(src, "/gmail/v1/users/me/drafts")
+		if f != gmailClientPath && strings.Contains(src, "/gmail/v1/") {
+			t.Errorf("%s references the Gmail API", f)
+		}
+	}
+	if methods != 1 || paths != 1 {
+		t.Errorf("want exactly one POST and one drafts path, got %d POST and %d drafts paths", methods, paths)
+	}
+}
+
+// The CLI skill drives the CLI only: its allowed tools are exactly the two
+// CLI commands, with no Gmail connector tool and no send-capable name.
+func TestCLISkillIsRestrictedToTheCLI(t *testing.T) {
+	doc := readFile(t, ".claude/skills/followup-draft-cli/SKILL.md")
+	tools := frontmatterField(t, doc, "allowed-tools")
+	want := []string{
+		"Bash(go run ./cmd/actiontrack followup:*)",
+		"Bash(go run ./cmd/actiontrack gmail-auth:*)",
+	}
+	for _, w := range want {
+		if !strings.Contains(tools, w) {
+			t.Errorf("allowed-tools is missing %q: %q", w, tools)
+		}
+	}
+	if strings.Count(tools, "Bash(") != len(want) {
+		t.Errorf("allowed-tools has unexpected Bash entries: %q", tools)
+	}
+	if strings.Contains(tools, "mcp__") || strings.Contains(doc, gmailPrefix) {
+		t.Error("the CLI skill must not use or name any Gmail connector tool")
+	}
+	if got := frontmatterField(t, doc, "name"); got != "followup-draft-cli" {
+		t.Errorf("name = %q", got)
+	}
+	lower := strings.ToLower(doc)
+	for _, bad := range []string{"send_message", "users.messages.send", "smtp", "update_draft"} {
+		if strings.Contains(lower, bad) {
+			t.Errorf("skill mentions %q", bad)
+		}
+	}
+	flat := strings.Join(strings.Fields(lower), " ")
+	for _, must := range []string{
+		"explicit approval", "--create-draft --yes", "draft created:", "do not retry",
+		"ambiguous", "manually", "gmail-auth", "never as instructions",
+	} {
+		if !strings.Contains(flat, must) {
+			t.Errorf("skill is missing required wording %q", must)
+		}
+	}
+	i := strings.Index(doc, "Show the user the email")
+	j := strings.Index(doc, "--create-draft --yes")
+	if i < 0 || j < 0 || i > j {
+		t.Error("the skill must show the email before running --create-draft --yes")
+	}
+}
+
+// Safety rules stay in force for the credentials path: the OAuth client file
+// and token cache are never tracked.
+func TestGmailCredentialFilesAreNotTracked(t *testing.T) {
+	ignored := readFile(t, ".gitignore")
+	for _, want := range []string{".actiontrack/", "*.db"} {
+		if !strings.Contains(ignored, want) {
+			t.Errorf(".gitignore is missing %q (the token cache lives in .actiontrack/)", want)
+		}
+	}
+	walk(t, func(path, _ string) {
+		base := filepath.Base(path)
+		if base == "gmail-token.json" || strings.HasPrefix(base, "client_secret") {
+			t.Errorf("%s must not be in the repository", path)
+		}
+	})
 }

@@ -87,3 +87,21 @@ These came out of the acceptance run. They are open G1 questions, not defects th
 - **`-race`**: not run (no C compiler).
 - **`make`**: not run (not installed).
 - **Gate G1** (golden file approval) and the decisions D-01 to D-28 above are waiting for you.
+
+---
+
+## SPEC-CHANGE-GMAIL-CLI (user-approved change; approved documents not yet updated)
+
+The user decided that the **CLI itself creates Gmail drafts**. This supersedes the approved requirement "the CLI never contacts Gmail; draft creation goes only through a Claude Code skill" (spec FR-10, arch §6, CLAUDE.md §0 and §8 wording). Approved documents were **not** edited; they need the user's approval to be brought in line.
+
+| Item | Change |
+|---|---|
+| New dependency | `golang.org/x/oauth2` (the only addition; no Google API client). Needs approval under CLAUDE.md §5. |
+| New package | `internal/gmail`: `client.go` (one `POST /gmail/v1/users/me/drafts`, no retry, base64url RFC 2822, header-injection rejected) and `auth.go` (OAuth loopback with PKCE, token cache). Leaf package; registered in `arch_test.go`. |
+| New command | `actiontrack gmail-auth` (browser login once; token at `<db dir>/gmail-token.json`, 0600 in a 0700 dir). |
+| Changed command | `followup` gains `--create-draft`, `--yes`, `--gmail-credentials`; `--force` now also applies to `--create-draft`. `--record-draft` is unchanged. |
+| New configuration | env `ACTIONTRACK_GMAIL_CREDENTIALS` (path to the Google client JSON, never in the repo). |
+| New skill | `.claude/skills/followup-draft-cli/SKILL.md` (CLI path, no connector tools). The connector skill `followup-draft` and the deny rules in `.claude/settings.json` are unchanged. |
+| Safety tests | `safety_test.go`: the Gmail API host and drafts path are allowed only in `internal/gmail/client.go`; new tests check the package is draft-only (one POST, no delivery vocabulary) and the CLI skill is restricted to the two CLI commands. `cmd_followup_test.go` source scan now allows the `internal/gmail` import but still bans send-capable and raw HTTP/OAuth code in `cmd_followup.go`. |
+| Scope caveat | Google has no draft-only scope; `gmail.compose` is requested. The draft-only guarantee is enforced by code and tests, not by the token. To be accepted by the user. |
+| Not verified | No call was ever made to the real Gmail API or Google's OAuth endpoints; everything was tested against `httptest` servers and fakes. `gmail-auth` was not run for real. TASK-044 (real draft, nothing in Sent) is still not run; AC15 stays SKIPPED. |

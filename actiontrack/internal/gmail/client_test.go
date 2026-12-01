@@ -149,8 +149,8 @@ func TestCreateDraftRejectsBadInputWithoutAnyRequest(t *testing.T) {
 }
 
 func TestCreateDraftNon2xxIsAnErrorAndNotRetried(t *testing.T) {
-	const secret = "TOP-SECRET-RESPONSE-TEXT"
-	srv, _, n := fakeGmail(t, 403, `{"error":"`+secret+`"}`)
+	const leakMarker = "TOP-RESPONSE-TEXT"
+	srv, _, n := fakeGmail(t, 403, `{"error":"`+leakMarker+`"}`)
 	c := &Client{HTTP: srv.Client(), BaseURL: srv.URL}
 	id, err := c.CreateDraft(context.Background(), Message{To: "a@example.com", Subject: "s", Body: "b"})
 	if err == nil || id != "" {
@@ -159,7 +159,7 @@ func TestCreateDraftNon2xxIsAnErrorAndNotRetried(t *testing.T) {
 	if !strings.Contains(err.Error(), "HTTP 403") {
 		t.Errorf("error %q does not name the status", err)
 	}
-	if strings.Contains(err.Error(), secret) || strings.Contains(err.Error(), "a@example.com") {
+	if strings.Contains(err.Error(), leakMarker) || strings.Contains(err.Error(), "a@example.com") {
 		t.Errorf("error leaks response or address: %q", err)
 	}
 	if n.Load() != 1 {
