@@ -1,0 +1,202 @@
+ACTIONTRACK - CONVERSATION RECORD
+=================================
+Date of session: 2026-12-01
+Format: condensed, turn-by-turn record of the chat (user requests, my responses, decisions, files).
+It is NOT a verbatim transcript: tool output and long documents are summarised; the full documents
+are in the files listed at the end. Personal details such as email addresses are intentionally omitted.
+
+
+TURN 1 - USER: ROLE BRIEF
+-------------------------
+The user pasted a role brief. I act as Product Manager, Business Analyst, Solution Architect, Senior Go
+Backend Engineer and QA Engineer, using Spec-Driven Development. Rules: think about the product before
+code, ask clarifying questions, challenge complexity, present alternatives with trade-offs, separate
+confirmed requirements from assumptions and recommendations, do not silently make important decisions,
+keep the solution proportionate, and handle Gmail integration with strict safety. The user makes final
+decisions.
+
+ASSISTANT: Inspected the working directory (a notes/ folder with 36 meeting-note files), did not read
+the content yet, and asked six discovery questions: what the product is, how notes and Gmail fit in,
+who the users are, what Gmail should do, what success looks like, and the constraints.
+
+
+TURN 2 - USER: PRODUCT CLARIFICATIONS
+-------------------------------------
+Product: "actiontrack", a Go CLI that reads Markdown meeting notes, extracts action items with owner
+and due date, stores them persistently, lets users view open / completed / overdue items, mark items
+complete and generate owner-specific follow-up emails.
+- Notes folder is the primary input and test data; keep a reference to the source file.
+- Gmail: draft creation only via the Gmail MCP connector; never send; report success or failure.
+- Individual or small-team use, no authentication; owners with the same first name must stay distinct.
+- Success: process the 30+ file dataset without crashing; extract items, owners, resolvable due dates;
+  handle duplicates, missing information, ambiguous owners, malformed notes; reliable list/filter/
+  complete; owner-specific drafts. Asked me to recommend measurable acceptance criteria from the data.
+- Constraints: Go, CLI, Markdown input, local persistent storage, local execution, simple modular
+  design, no hardcoded credentials, do not assume an LLM (evaluate deterministic parsing first).
+
+ASSISTANT: Read all 36 files and produced a dataset analysis:
+- 36 files: standard notes, 2 with YAML front-matter, 1 with no header, 1 empty, 1 binary named .md,
+  1 .txt.
+- About 118 checkbox lines plus a table row and an "ACTION:" line; bullets "-", "*", "+"; "[x]" and "[X]".
+- Three planted false positives: blockquote, fenced code, HTML comment.
+- Two Priyas and two Rahuls; owner forms like "Priya N.", "@anita", "Anita & Rahul", "Lena (with Priya)",
+  "Everyone", "Team", "TBD", "Someone".
+- Many due-date forms: ISO, "10 Sep", "by Friday", "tomorrow", "EOD", "end of next week", "mid-October".
+- The same commitment recurs across weekly meetings, sometimes reworded, and a later "[x]" is the only
+  evidence that an earlier item was closed.
+- The notes contain no email addresses.
+Flagged risks: no email addresses in the notes; the Gmail MCP connector is exposed to Claude Code, not to a
+standalone Go binary (options: A skill, B Go as MCP client, C direct Gmail API); "popup" in a CLI;
+"overdue" depends on today's date (suggested an --as-of flag).
+Asked 16 numbered product questions (Q1-Q16) with recommendations, and proposed acceptance criteria
+AC1-AC17 (e.g. 98% precision/recall against a golden file, 0 wrong owner/date guesses, 0 false merges,
+0 send paths).
+
+
+TURN 3 - USER: ANSWERS TO Q1-Q16
+--------------------------------
+User agreed to the recommended approach for Q1-Q6 and Q8-Q16: extract checkbox, table and ACTION lines
+(lower confidence outside action sections); scan .md only; idempotent re-ingestion; ambiguous owners
+never guessed; local registry with 1-2 test emails; multi-owner and unassigned handling; relative date
+rules; no overdue for undated items; chain linking and auto-close; never modify notes; one draft per
+owner, overdue first, source references; draft dedup; no LLM; proposed command set; summary command.
+For Q7 the user chose: create a skill (SKILL.md) for email where only a draft is created, it waits for
+approval, and a human sends manually.
+
+ASSISTANT: Wrote a functional spec v0.1 and flagged open items S-1 to S-9 (next-weekday rule, end of
+next week, "from"/"on" dates, test emails, project location, reopen rule, Claude Code as tool-caller,
+no CC/signature, recursion flag).
+
+
+TURN 4 - USER: "yes to all" AND REQUEST FOR AN SDD
+--------------------------------------------------
+User approved S-1 to S-9 and asked for an SDD with this layout:
+docs/sdd/{requirements/requirements.md, specifications/spec.md, architecture/arch.md,
+modules/modules.md, planning/plan.md, testing/test-cases.md}
+
+ASSISTANT: Created the project folder actiontrack/ and all six documents:
+- requirements.md: problem, users, business requirements BR-1..BR-10, scope, dataset facts, risks.
+- spec.md (v0.2): functional requirements FR-1..FR-10, NFRs, business rules, edge cases, decision log.
+- arch.md: layered design and 11 proposed decisions with alternatives (D-1 SQLite pure-Go,
+  D-2 hand-written line scanner, D-3 cobra, D-4 YAML registry, D-5 local store paths, D-6 Claude Code
+  skill for Gmail, D-7 Jaccard chain linking thresholds 0.75/0.5, D-8 injected clock, D-9 errors and
+  logging, D-10 testing, D-11 output and exit codes) plus the CLI-to-skill JSON payload.
+- modules.md: per-package responsibilities and interface sketches.
+- plan.md (v0.1): milestones M0-M10.
+- test-cases.md: about 130 test cases and AC-to-test mapping, with hand-derived expectations.
+Architecture decisions were marked "proposed" pending approval.
+
+
+TURN 5 - USER: "approve"
+------------------------
+User approved D-1 to D-11.
+
+ASSISTANT: Marked arch.md approved (v0.2). Drafted the golden file testdata/golden/items.json by hand:
+119 items with owner, status, due date, raw phrase, confidence, flags and chain; 21 chains; expected
+skips; the 3 false positives. Wrote a script to cross-check it against the notes: 119 items, 13 done,
+line numbers and checkbox states match, weekday due dates match the rule, chain counts consistent.
+Asked the user to review it (gate G1): the unresolved owners, the chains, and some dates.
+
+
+TURN 6 - USER: REQUIREMENTS REVIEW TASK
+---------------------------------------
+User asked me to act as PM/BA and fix inconsistencies in requirements.md only: verify file counts (the
+breakdown seemed to total 38, not 36), verify the item count and explain how the golden file establishes
+precision and recall, clarify duplicate handling (confirmed duplicates linked, uncertain flagged for
+review) and date handling (missing vs ambiguous, preserve raw phrase, never guess). Do not edit specs or
+tests; do not invent data.
+
+ASSISTANT: Re-inspected the actual files and updated requirements.md to v0.2:
+- File counts corrected: 30 standard + 2 front-matter + 1 no-header + 1 empty + 1 binary + 1 .txt = 36
+  (v0.1 double-counted the front-matter notes). 33 ingested, 3 skipped.
+- Item count: 118 checkbox lines - 1 code-fence + 1 table + 1 ACTION = 119; 13 done; 11 items outside an
+  "Action items" section (9 in the offsite note, 2 in untitled.md).
+- Corrected a wrong statistic: due dates are 76 resolved (64%), 7 unresolvable phrase (6%), 36 no phrase
+  (30%), not "about half have none". Also corrected my earlier "8 unresolved owners" to 7.
+- Added section 4.1 (duplicate handling), 4.2 (date states: missing / resolved / unresolved), 7.1 (how
+  precision and recall are measured against the golden file), and open questions OQ-1 (no command to act
+  on flagged duplicates) and OQ-2 (golden file does not flag untitled.md items as low confidence).
+
+
+TURN 7 - USER: PLAN REVIEW TASK
+-------------------------------
+User asked me to act as Senior Go Tech Lead / QA: review requirements, architecture, spec, test cases and
+CLAUDE.md, then recheck and update plan.md only. Break the work into small, independent, reviewable
+tasks in 12 phases (project init; SQLite and migrations; domain models; Markdown ingestion; extraction;
+owner registry and resolution; due dates; duplicates and history; list/filter/complete; follow-up email;
+Gmail skill; end-to-end tests and docs). For each task: ID, dependencies, implementation details,
+acceptance criteria, unit and integration tests. Also verify test-case coverage and identify gaps.
+Constraints: no implementation code, do not create the Gmail skill, no subagents, do not change
+requirements or architecture.
+
+ASSISTANT: Read CLAUDE.md and the spec, then rewrote plan.md (v0.2) with 48 tasks (TASK-001..048),
+gates, Definition of Done, risk register and critical path. Phase 11 (Gmail skill, TASK-041..044) is
+specified but marked not started and gated on explicit approval. Only the three already-approved
+dependencies are used: modernc.org/sqlite, yaml.v3, cobra. No git init.
+Coverage review found gaps (title precedence, missing-vs-unresolved output, configurable store, no
+time.Now in core, migrations, path traversal and file permissions, "never silently discard", the EOW
+example) and proposed 23 extra test cases (TC-NEW-01..23) without adding them to test-cases.md.
+Reported 6 document inconsistencies (spec still says architecture is "proposed"; AC list only in
+test-cases; malformed TC-DUE rows; golden file vs FR-3.2; CLAUDE.md says no SDD docs exist; update_draft).
+Questions raised: P-1 "EOW" rule; P-2 chain history in list --json; P-3 report ignored lines; P-4 approve
+CLAUDE.md section 9 as NFR-6; P-5 update_draft unused and denied; P-6 OQ-1/OQ-2; P-7 add TC-NEW cases.
+
+
+TURN 8 - USER: SUMMARY FOR ANOTHER CHAT
+---------------------------------------
+ASSISTANT: Produced a handoff summary covering role and rules, product, dataset facts, approved
+decisions, files created, verified facts, open items and document inconsistencies.
+
+
+TURN 9 - USER: "create conversation.txt for this chat"
+------------------------------------------------------
+ASSISTANT: Created this file.
+
+
+DECISIONS LOG (APPROVED BY THE USER)
+------------------------------------
+- Q1-Q16: accepted as recommended (Q7 = Claude Code skill, draft-only, manual send).
+- S-1..S-9: next <weekday> = following Mon-Sun week; end of next week = following Friday; "from <date>" no
+  due date, "on <date>" due date; test emails to be supplied (outstanding); project in actiontrack/;
+  a later unchecked occurrence reopens a closed chain; drafting only via Claude Code; no CC/signature/
+  sender; recursion off by default with --recursive.
+- Architecture D-1..D-11: approved.
+
+OPEN ITEMS (AS OF THE END OF THIS CHAT)
+---------------------------------------
+1. Review and approve the golden file (gate G1): the 7 unresolved owners, all chains, and sample dates.
+   Two chain calls need a decision: Anita's "first wireframes" vs "updated wireframes", and Lena's
+   "publish customer quotes" vs "collect 5 customer quotes".
+2. OQ-1: how a user confirms or rejects a flagged possible duplicate (recommended: flag-only for v1).
+3. OQ-2: golden file should flag untitled.md items as low confidence (recommended: correct the golden
+   file).
+4. P-1..P-7 from plan.md (EOW rule, chain history in list --json, ignored-line reporting, NFR-6 security
+   rules, update_draft, OQ-1/OQ-2 answers, adding TC-NEW cases).
+5. Supply 1-2 test email addresses (needed only for the manual draft check, TASK-044).
+6. Approve plan.md v0.2; TASK-001 (Go module and layout) is the first task after approval.
+
+KNOWN DOCUMENT INCONSISTENCIES (NOT YET FIXED)
+----------------------------------------------
+- spec.md still calls the architecture "proposed".
+- AC1-AC17 are defined only in test-cases.md section 4.
+- Some TC-DUE rows in test-cases.md have the wrong number of columns.
+- CLAUDE.md says no SDD documents exist yet.
+- update_draft appears in CLAUDE.md but not in the spec.
+(Note: the golden file was changed on disk after my last read of it; I did not inspect or revert that
+change.)
+
+FILES (all under /home/coditas/Downloads/notes (1)/)
+----------------------------------------------------
+CLAUDE.md                                         project rules (pre-existing, not edited)
+notes/                                            36 sample notes (read-only, untouched)
+actiontrack/docs/sdd/requirements/requirements.md v0.2
+actiontrack/docs/sdd/specifications/spec.md       v0.2
+actiontrack/docs/sdd/architecture/arch.md         v0.2, D-1..D-11 approved
+actiontrack/docs/sdd/modules/modules.md           v0.1
+actiontrack/docs/sdd/planning/plan.md             v0.2, 48 tasks
+actiontrack/docs/sdd/testing/test-cases.md        v0.1
+actiontrack/testdata/golden/items.json            draft golden file, awaiting review
+conversation.txt                                  this file
+
+STATE: planning phase. No Go code, no Gmail skill, no .claude/ folder, no Gmail action. The notes folder
+is untouched. The parent folder is a git repository with everything untracked; nothing was committed.

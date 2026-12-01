@@ -1,0 +1,17 @@
+# Go build output
+*.exe
+*.test
+*.out
+/bin/
+
+# Secrets / local config
+.env
+.env.*
+*.pem
+*.key
+credentials*.json
+token*.json
+
+# Local data
+*.db
+*.sqlite

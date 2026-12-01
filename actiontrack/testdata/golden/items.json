@@ -1,0 +1,240 @@
+{
+  "_meta": {
+    "status": "DRAFT v0.1 - hand-labelled by Claude from notes/, awaiting your review (plan M0 / gate G1)",
+    "as_of_for_overdue_tests": "2026-10-15",
+    "conventions": {
+      "owners": "resolved full names (registry names)",
+      "unresolved": "owner cannot be determined; candidate full names listed; never guessed",
+      "unassigned": "Everyone/Team/Someone/TBD",
+      "due": "resolved ISO date or null",
+      "due_raw": "phrase as written; present whenever the item has a due phrase, even if unresolved",
+      "flags": "start_only | event_relative | low_confidence | header_date_fallback | date_unknown | owner_unresolved | possible_duplicate | weekday_checked",
+      "chain": "slug; items sharing a slug form one chain; omitted for singleton chains",
+      "confidence": "high unless stated (items outside an 'Action items' section are low)"
+    }
+  },
+  "people": [
+    "Priya Nair", "Priya Shah", "Rahul Mehta", "Rahul Verma", "Anita Desai",
+    "Sam Okafor", "Meera Iyer", "Karan Joshi", "Lena Fischer"
+  ],
+  "expected_skips": [
+    {"file": "2026-09-09-notes-final-v2.md", "reason": "empty"},
+    {"file": "scratch.md", "reason": "binary"},
+    {"file": "2026-09-19-offsite-draft.txt", "reason": "non_md"}
+  ],
+  "expected_false_positives_not_extracted": [
+    {"file": "2026-09-21-incident-review.md", "line": 9, "why": "blockquote"},
+    {"file": "2026-10-09-security-review.md", "line": 10, "why": "fenced code block"},
+    {"file": "2026-10-09-security-review.md", "line": 13, "why": "HTML comment"}
+  ],
+  "files": {
+    "2026-09-01-quote-portal-kickoff": {"date": "2026-09-01", "attendees": ["Priya Nair","Rahul Mehta","Anita Desai","Sam Okafor"], "items": [
+      {"line": 9,  "owners": ["Priya Nair"],   "status": "open", "due": "2026-09-04", "due_raw": "Friday", "chain": "quote-acme-revised"},
+      {"line": 10, "owners": ["Rahul Mehta"],  "status": "open", "due": "2026-09-08", "due_raw": "2026-09-08", "chain": "staging-env"},
+      {"line": 11, "owners": ["Anita Desai"],  "status": "open", "due": "2026-09-03", "due_raw": "Thursday", "chain": "wireframes-first", "flags": ["possible_duplicate"]},
+      {"line": 12, "owners": ["Sam Okafor"],   "status": "open", "chain": "cloud-budget"}
+    ]},
+    "2026-09-02-standup": {"date": "2026-09-02", "attendees": ["Rahul Mehta","Sam Okafor","Anita Desai"], "items": [
+      {"line": 9,  "owners": ["Rahul Mehta"], "status": "open", "due": "2026-09-03", "due_raw": "tomorrow"},
+      {"line": 10, "owners": ["Sam Okafor"],  "status": "open"}
+    ]},
+    "2026-09-03-billing-migration-sync": {"date": "2026-09-03", "attendees": ["Karan Joshi","Sam Okafor","Rahul Verma","Priya Shah"], "items": [
+      {"line": 9,  "owners": ["Karan Joshi"],  "status": "open", "due": "2026-09-10", "due_raw": "10 Sep", "chain": "export-invoices"},
+      {"line": 10, "owners": ["Rahul Verma"],  "status": "open", "due": "2026-09-07", "due_raw": "Monday", "chain": "schema-review"},
+      {"line": 11, "owners": ["Priya Shah"],   "status": "open", "due": "2026-09-11", "due_raw": "end of next week"},
+      {"line": 12, "owners": ["Sam Okafor"],   "status": "open", "due_raw": "before cutover", "flags": ["event_relative"]}
+    ]},
+    "2026-09-08-quote-portal-weekly": {"date": "2026-09-08", "attendees": ["Priya Nair","Rahul Mehta","Anita Desai","Sam Okafor","Meera Iyer"], "items": [
+      {"line": 9,  "owners": ["Priya Nair"],   "status": "open", "due": "2026-09-11", "due_raw": "Friday", "chain": "quote-acme-revised"},
+      {"line": 10, "owners": ["Rahul Mehta"],  "status": "open", "due": "2026-09-09", "due_raw": "Wed"},
+      {"line": 11, "owners": ["Meera Iyer"],   "status": "open", "chain": "procurement-contact"},
+      {"line": 12, "owners": ["Rahul Mehta"],  "status": "done", "chain": "staging-env"}
+    ]},
+    "2026-09-09-qa-standup": {"date": "2026-09-09", "attendees": ["Rahul Verma","Priya Shah","Karan Joshi"], "items": [
+      {"line": 9,  "owners": ["Karan Joshi"], "status": "open", "due": "2026-09-11", "due_raw": "Friday"},
+      {"line": 10, "owners": ["Priya Shah"],  "status": "open"}
+    ]},
+    "2026-09-10-acme-renewal-prep": {"date": "2026-09-10", "attendees": ["Meera Iyer","Lena Fischer","Priya Nair","Karan Joshi"], "items": [
+      {"line": 9,  "owners": ["Lena Fischer"], "status": "open", "due": "2026-09-11", "due_raw": "tomorrow"},
+      {"line": 10, "owners": ["Karan Joshi"],  "status": "open", "due": "2026-09-14", "due_raw": "2026-09-14"},
+      {"line": 11, "owners": ["Meera Iyer"],   "status": "open", "chain": "book-cto-call"},
+      {"line": 12, "unassigned": true,         "status": "open"}
+    ]},
+    "2026-09-14-onboarding-flow-design": {"date": "2026-09-14", "attendees": ["Anita Desai","Priya Shah","Rahul Verma","Lena Fischer"], "items": [
+      {"line": 9,  "owners": ["Anita Desai"],  "status": "open", "due": "2026-09-16", "due_raw": "Wed 16 Sep", "chain": "welcome-copy", "flags": ["weekday_checked"]},
+      {"line": 10, "owners": ["Priya Shah"],   "status": "open", "due": "2026-09-18", "due_raw": "18 Sep", "chain": "acceptance-tests"},
+      {"line": 11, "owners": ["Rahul Verma"],  "status": "open", "chain": "sso-estimate"},
+      {"line": 12, "owners": ["Lena Fischer"], "status": "open", "due": "2026-09-30", "due_raw": "end of month", "chain": "customer-quotes"}
+    ]},
+    "2026-09-15-quote-portal-weekly": {"date": "2026-09-15", "attendees": ["Priya Nair","Rahul Mehta","Anita Desai","Sam Okafor","Meera Iyer"], "items": [
+      {"line": 9,  "owners": ["Priya Nair"],  "status": "done", "chain": "quote-acme-revised"},
+      {"line": 10, "owners": ["Anita Desai"], "status": "open", "due": "2026-09-17", "due_raw": "Thursday", "chain": "wireframes-updated"},
+      {"line": 11, "owners": ["Sam Okafor"],  "status": "open", "due": "2026-09-18", "due_raw": "Friday", "chain": "cloud-budget"},
+      {"line": 12, "owners": ["Rahul Mehta"], "status": "open", "chain": "pagination"}
+    ]},
+    "2026-09-16-standup": {"date": "2026-09-16", "attendees": ["Anita Desai","Lena Fischer","Meera Iyer"], "front_matter": true, "items": [
+      {"line": 11, "owners": ["Lena Fischer"], "status": "open", "due": "2026-09-21", "due_raw": "2026-09-21"},
+      {"line": 12, "owners": ["Meera Iyer"],   "status": "open", "due": "2026-09-18", "due_raw": "Friday"}
+    ]},
+    "2026-09-17-billing-migration-sync": {"date": "2026-09-17", "attendees": ["Karan Joshi","Sam Okafor","Rahul Verma","Priya Shah","Priya Nair"], "items": [
+      {"line": 9,  "unresolved": ["Priya Nair","Priya Shah"], "status": "open", "due": "2026-09-21", "due_raw": "Monday", "flags": ["owner_unresolved"]},
+      {"line": 10, "owners": ["Sam Okafor"],   "status": "open", "due": "2026-09-22", "due_raw": "2026-09-22"},
+      {"line": 11, "owners": ["Karan Joshi"],  "status": "done", "chain": "export-invoices"},
+      {"line": 12, "owners": ["Rahul Verma"],  "status": "open", "chain": "schema-review"}
+    ]},
+    "2026-09-18-design-review": {"date": "2026-09-18", "attendees": ["Anita Desai","Rahul Mehta","Priya Nair","Lena Fischer"], "items": [
+      {"line": 11, "owners": ["Anita Desai"], "status": "open", "due": "2026-09-21", "due_raw": "Mon"},
+      {"line": 12, "owners": ["Anita Desai","Rahul Mehta"], "status": "open", "due": "2026-09-23", "due_raw": "Wednesday"},
+      {"line": 13, "owners": ["Lena Fischer"], "helpers": ["Priya Nair"], "status": "open", "due": "2026-09-25", "due_raw": "2026-09-25"},
+      {"line": 14, "unassigned": true, "status": "open", "due_raw": "before the next review", "flags": ["event_relative"]},
+      {"line": 15, "unassigned": true, "status": "open"}
+    ]},
+    "2026-09-21-incident-review": {"date": "2026-09-21", "attendees": ["Sam Okafor","Rahul Verma","Priya Shah","Karan Joshi"], "items": [
+      {"line": 14, "owners": ["Sam Okafor"],   "status": "open", "due": "2026-09-22", "due_raw": "EOD tomorrow"},
+      {"line": 15, "owners": ["Rahul Verma"],  "status": "open", "due": "2026-09-25", "due_raw": "Friday"},
+      {"line": 16, "owners": ["Priya Shah"],   "status": "open", "due": "2026-09-25", "due_raw": "25 Sep"},
+      {"line": 17, "owners": ["Karan Joshi"],  "status": "open"}
+    ]},
+    "2026-09-22-quote-portal-weekly": {"date": "2026-09-22", "attendees": ["Priya Nair","Rahul Mehta","Anita Desai","Sam Okafor","Meera Iyer"], "items": [
+      {"line": 9,  "owners": ["Anita Desai"], "status": "open", "due": "2026-09-24", "due_raw": "Thursday", "chain": "wireframes-updated"},
+      {"line": 10, "owners": ["Sam Okafor"],  "status": "done", "chain": "cloud-budget"},
+      {"line": 11, "owners": ["Meera Iyer"],  "status": "open", "due": "2026-09-25", "due_raw": "2026-09-25", "chain": "procurement-form"},
+      {"line": 12, "owners": ["Rahul Mehta"], "status": "open", "due": "2026-09-23", "due_raw": "Wednesday", "chain": "pagination"}
+    ]},
+    "2026-09-23-standup": {"date": "2026-09-23", "attendees": [], "items": [
+      {"line": 8, "unresolved": ["Rahul Mehta","Rahul Verma"], "status": "open", "due": "2026-09-24", "due_raw": "Thursday", "flags": ["owner_unresolved"]},
+      {"line": 9, "owners": ["Sam Okafor"], "status": "open"}
+    ]},
+    "2026-09-24-onboarding-flow-design": {"date": "2026-09-24", "attendees": ["Anita Desai","Priya Shah","Rahul Verma","Lena Fischer"], "items": [
+      {"line": 9,  "owners": ["Anita Desai"],  "status": "open", "due": "2026-09-25", "due_raw": "Friday", "chain": "welcome-copy"},
+      {"line": 10, "owners": ["Priya Shah"],   "status": "done", "chain": "acceptance-tests"},
+      {"line": 11, "owners": ["Lena Fischer"], "status": "open", "due": "2026-10-02", "due_raw": "2 Oct", "chain": "customer-quotes"},
+      {"line": 12, "owners": ["Rahul Verma"],  "status": "open", "due": "2026-09-28", "due_raw": "Monday", "chain": "sso-estimate"}
+    ]},
+    "2026-09-25-qa-sync": {"date": "2026-09-25", "attendees": ["Priya Shah","Rahul Verma"], "items": [
+      {"line": 9,  "owners": ["Priya Shah"],  "status": "open", "due": "2026-09-28", "due_raw": "Monday"},
+      {"line": 10, "owners": ["Rahul Verma"], "status": "open", "due": "2026-10-02", "due_raw": "2026-10-02"}
+    ]},
+    "2026-09-28-acme-renewal-checkin": {"date": "2026-09-28", "attendees": ["Meera Iyer","Lena Fischer","Karan Joshi","Priya Nair"], "items": [
+      {"line": 9,  "owners": ["Meera Iyer"],   "status": "open", "due": "2026-09-30", "due_raw": "Wednesday", "chain": "book-cto-call"},
+      {"line": 10, "owners": ["Karan Joshi"],  "status": "open", "due": "2026-10-01", "due_raw": "2026-10-01"},
+      {"line": 11, "owners": ["Lena Fischer"], "status": "open"},
+      {"line": 12, "owners": ["Priya Nair"],   "status": "open", "due": "2026-10-02", "due_raw": "Friday", "chain": "renewal-one-pager"}
+    ]},
+    "2026-09-29-billing-cutover-planning": {"date": "2026-09-29", "attendees": ["Karan Joshi","Sam Okafor","Rahul Verma","Priya Shah","Priya Nair"], "items": [
+      {"line": 9,  "owners": ["Priya Shah"],  "status": "open", "due": "2026-10-01", "due_raw": "Thursday"},
+      {"line": 10, "owners": ["Priya Nair"],  "status": "open", "due": "2026-10-05", "due_raw": "2026-10-05", "chain": "notify-customers"},
+      {"line": 11, "owners": ["Sam Okafor"],  "status": "open", "due": "2026-10-10", "due_raw": "Saturday 10 Oct", "flags": ["weekday_checked"]},
+      {"line": 12, "owners": ["Karan Joshi"], "status": "open", "due_raw": "from 9 Oct", "flags": ["start_only"], "chain": "freeze-edits"}
+    ]},
+    "2026-09-30-q4-offsite": {"date": "2026-09-30", "attendees": ["Priya Nair","Rahul Mehta","Anita Desai","Sam Okafor","Meera Iyer","Karan Joshi","Lena Fischer","Priya Shah","Rahul Verma"], "all_items_low_confidence": true, "items": [
+      {"line": 9,  "owners": ["Meera Iyer"],   "status": "open", "due": "2026-10-03", "due_raw": "Oct 3rd", "flags": ["low_confidence"]},
+      {"line": 10, "owners": ["Karan Joshi"],  "status": "open", "due": "2026-10-05", "due_raw": "Oct 5th", "flags": ["low_confidence"], "nested": true},
+      {"line": 11, "owners": ["Lena Fischer"], "status": "open", "due": "2026-10-15", "due_raw": "results due 15 October", "flags": ["low_confidence"]},
+      {"line": 12, "owners": ["Sam Okafor"],   "status": "open", "due_raw": "mid-October", "flags": ["low_confidence"]},
+      {"line": 16, "unresolved": ["Priya Nair","Priya Shah"], "status": "open", "flags": ["low_confidence","owner_unresolved"]},
+      {"line": 17, "unresolved": ["Rahul Mehta","Rahul Verma"], "status": "open", "due": "2026-10-02", "due_raw": "Friday", "flags": ["low_confidence","owner_unresolved"]},
+      {"line": 18, "unassigned": true,         "status": "open", "due": "2026-10-07", "due_raw": "7 Oct", "flags": ["low_confidence"]},
+      {"line": 22, "kind": "table", "owners": ["Anita Desai"], "status": "open", "due": "2026-10-09", "due_raw": "2026-10-09", "flags": ["low_confidence"]},
+      {"line": 24, "kind": "action", "owners": ["Karan Joshi"], "status": "open", "due": "2026-10-01", "due_raw": "tomorrow", "flags": ["low_confidence"]}
+    ]},
+    "2026-09-30-standup": {"date": "2026-09-30", "attendees": ["Priya Nair","Sam Okafor","Karan Joshi"], "front_matter": true, "items": [
+      {"line": 11, "owners": ["Karan Joshi"], "status": "open", "due": "2026-10-02", "due_raw": "2026-10-02", "chain": "q4-cloud-spend"},
+      {"line": 12, "owners": ["Priya Nair"],  "status": "open", "due": "2026-10-02", "due_raw": "Friday"}
+    ]},
+    "2026-10-01-quote-portal-weekly": {"date": "2026-10-01", "attendees": ["Priya Nair","Rahul Mehta","Anita Desai","Sam Okafor","Meera Iyer"], "items": [
+      {"line": 9,  "owners": ["Meera Iyer"],   "status": "done", "chain": "procurement-form"},
+      {"line": 10, "owners": ["Rahul Mehta"],  "status": "open", "due": "2026-10-02", "due_raw": "Friday", "chain": "deploy-beta"},
+      {"line": 11, "owners": ["Anita Desai"],  "status": "open", "due": "2026-10-06", "due_raw": "2026-10-06"},
+      {"line": 12, "unassigned": true,         "status": "open"}
+    ]},
+    "2026-10-02-finance-sync": {"date": "2026-10-02", "attendees": ["Karan Joshi","Sam Okafor","Meera Iyer"], "items": [
+      {"line": 9,  "owners": ["Karan Joshi"], "status": "done", "chain": "q4-cloud-spend"},
+      {"line": 10, "owners": ["Sam Okafor"],  "status": "open", "due": "2026-10-09", "due_raw": "2026-10-09"},
+      {"line": 11, "owners": ["Meera Iyer"],  "status": "open", "due": "2026-10-07", "due_raw": "Wednesday"},
+      {"line": 12, "owners": ["Karan Joshi"], "status": "open", "due": "2026-10-12", "due_raw": "12 Oct"}
+    ]},
+    "2026-10-03-sales-pipeline": {"date": "2026-10-03", "date_source": "filename", "flags": ["header_date_fallback"], "attendees": ["Meera Iyer","Lena Fischer"], "items": [
+      {"line": 6, "owners": ["Meera Iyer"],   "status": "open", "due": "2026-10-09", "due_raw": "Friday"},
+      {"line": 7, "owners": ["Lena Fischer"], "status": "open"}
+    ]},
+    "2026-10-05-onboarding-retro": {"date": "2026-10-05", "attendees": ["Anita Desai","Priya Shah","Lena Fischer","Rahul Verma"], "items": [
+      {"line": 9,  "owners": ["Rahul Verma"],  "status": "open", "due": "2026-10-13", "due_raw": "next Tuesday"},
+      {"line": 10, "owners": ["Lena Fischer"], "status": "open", "due": "2026-10-09", "due_raw": "9 Oct", "flags": ["possible_duplicate"], "chain": "customer-quotes-publish"},
+      {"line": 11, "owners": ["Anita Desai"],  "status": "done", "chain": "welcome-copy"},
+      {"line": 12, "owners": ["Priya Shah"],   "status": "open"}
+    ]},
+    "2026-10-06-quote-portal-weekly": {"date": "2026-10-06", "attendees": ["Priya Nair","Rahul Mehta","Anita Desai","Sam Okafor","Meera Iyer"], "items": [
+      {"line": 9,  "owners": ["Rahul Mehta"], "status": "open", "due": "2026-10-07", "due_raw": "tomorrow", "chain": "deploy-beta"},
+      {"line": 10, "owners": ["Meera Iyer"],  "status": "open", "due": "2026-10-14", "due_raw": "on 2026-10-14"},
+      {"line": 11, "owners": ["Sam Okafor"],  "status": "open"},
+      {"line": 12, "owners": ["Priya Nair"],  "status": "open", "due": "2026-10-08", "due_raw": "Thursday"}
+    ]},
+    "2026-10-07-standup": {"date": "2026-10-07", "attendees": ["Rahul Mehta","Rahul Verma","Anita Desai"], "items": [
+      {"line": 9,  "unresolved": ["Rahul Mehta","Rahul Verma"], "status": "open", "due": "2026-10-08", "due_raw": "tomorrow", "flags": ["owner_unresolved"]},
+      {"line": 10, "owners": ["Anita Desai"], "status": "open"}
+    ]},
+    "2026-10-08-billing-go-no-go": {"date": "2026-10-08", "attendees": ["Karan Joshi","Sam Okafor","Rahul Verma","Priya Shah","Priya Nair"], "items": [
+      {"line": 9,  "unresolved": ["Priya Nair","Priya Shah"], "status": "open", "due": "2026-10-08", "due_raw": "EOD", "flags": ["owner_unresolved"]},
+      {"line": 10, "owners": ["Sam Okafor"],  "status": "open", "due": "2026-10-09", "due_raw": "2026-10-09"},
+      {"line": 11, "owners": ["Karan Joshi"], "status": "open", "due_raw": "from 9 Oct", "flags": ["start_only"], "chain": "freeze-edits"},
+      {"line": 12, "owners": ["Priya Nair"],  "status": "done", "chain": "notify-customers"}
+    ]},
+    "2026-10-09-security-review": {"date": "2026-10-09", "attendees": ["Sam Okafor","Rahul Verma","Priya Shah","Karan Joshi"], "items": [
+      {"line": 18, "owners": ["Sam Okafor"],  "status": "open", "due": "2026-10-16", "due_raw": "2026-10-16"},
+      {"line": 19, "owners": ["Rahul Verma"], "status": "open", "due": "2026-10-12", "due_raw": "Monday"},
+      {"line": 20, "owners": ["Priya Shah"],  "status": "open", "due": "2026-10-23", "due_raw": "23 Oct"},
+      {"line": 21, "owners": ["Karan Joshi"], "status": "done"}
+    ]},
+    "2026-10-10-sales-weekly": {"date": "2026-10-10", "attendees": ["Meera Iyer","Lena Fischer"], "items": [
+      {"line": 9,  "owners": ["Meera Iyer"],   "status": "open", "due": "2026-10-13", "due_raw": "Tuesday"},
+      {"line": 10, "owners": ["Lena Fischer"], "status": "open", "due": "2026-10-10", "due_raw": "EOD"},
+      {"line": 11, "owners": ["Lena Fischer"], "status": "done"}
+    ]},
+    "2026-10-12-billing-post-cutover": {"date": "2026-10-12", "attendees": ["Karan Joshi","Sam Okafor","Rahul Verma","Priya Shah"], "items": [
+      {"line": 9,  "owners": ["Sam Okafor"],  "status": "open", "due": "2026-10-30", "due_raw": "2026-10-30"},
+      {"line": 10, "owners": ["Priya Shah"],  "status": "open", "due": "2026-10-14", "due_raw": "Wednesday"},
+      {"line": 11, "owners": ["Karan Joshi"], "status": "open", "due": "2026-10-15", "due_raw": "15 Oct"},
+      {"line": 12, "owners": ["Rahul Verma"], "status": "open"}
+    ]},
+    "2026-10-13-quote-portal-weekly": {"date": "2026-10-13", "attendees": ["Priya Nair","Rahul Mehta","Anita Desai","Sam Okafor","Meera Iyer"], "items": [
+      {"line": 9,  "owners": ["Rahul Mehta"], "status": "done", "chain": "deploy-beta"},
+      {"line": 10, "owners": ["Anita Desai"], "status": "open", "due": "2026-10-16", "due_raw": "Friday"},
+      {"line": 11, "owners": ["Priya Nair"],  "status": "open", "due": "2026-10-20", "due_raw": "2026-10-20"},
+      {"line": 12, "owners": ["Meera Iyer"],  "status": "open"}
+    ]},
+    "2026-10-14-acme-renewal-wrapup": {"date": "2026-10-14", "attendees": ["Meera Iyer","Lena Fischer","Karan Joshi","Priya Nair"], "items": [
+      {"line": 9,  "owners": ["Karan Joshi"],  "status": "open", "due": "2026-10-15", "due_raw": "tomorrow"},
+      {"line": 10, "owners": ["Lena Fischer"], "status": "open", "due_raw": "for November", "flags": ["date_unresolved"]},
+      {"line": 11, "owners": ["Meera Iyer"],   "status": "done", "chain": "book-cto-call"},
+      {"line": 12, "owners": ["Priya Nair"],   "status": "open", "chain": "renewal-one-pager"}
+    ]},
+    "untitled": {"date": null, "flags": ["date_unknown"], "attendees": [], "items": [
+      {"line": 1, "owners": ["Sam Okafor"], "status": "open", "flags": ["low_confidence"]},
+      {"line": 2, "unresolved": ["Priya Nair","Priya Shah"], "status": "open", "due_raw": "Friday", "flags": ["owner_unresolved","date_unknown","low_confidence"]}
+    ]}
+  },
+  "chains": {
+    "quote-acme-revised": {"owner": "Priya Nair", "status": "done", "members": 3},
+    "staging-env": {"owner": "Rahul Mehta", "status": "done", "members": 2},
+    "cloud-budget": {"owner": "Sam Okafor", "status": "done", "members": 3},
+    "wireframes-updated": {"owner": "Anita Desai", "status": "open", "members": 2, "due": "2026-09-24"},
+    "wireframes-first": {"owner": "Anita Desai", "status": "open", "members": 1, "note": "flagged possible_duplicate of wireframes-updated; REVIEW: merge or keep flagged?"},
+    "export-invoices": {"owner": "Karan Joshi", "status": "done", "members": 2},
+    "schema-review": {"owner": "Rahul Verma", "status": "open", "members": 2, "due": "2026-09-07"},
+    "notify-customers": {"owner": "Priya Nair", "status": "done", "members": 2},
+    "freeze-edits": {"owner": "Karan Joshi", "status": "open", "members": 2, "due": null},
+    "deploy-beta": {"owner": "Rahul Mehta", "status": "done", "members": 3},
+    "welcome-copy": {"owner": "Anita Desai", "status": "done", "members": 3},
+    "acceptance-tests": {"owner": "Priya Shah", "status": "done", "members": 2},
+    "q4-cloud-spend": {"owner": "Karan Joshi", "status": "done", "members": 2},
+    "book-cto-call": {"owner": "Meera Iyer", "status": "done", "members": 3},
+    "procurement-form": {"owner": "Meera Iyer", "status": "done", "members": 2},
+    "procurement-contact": {"owner": "Meera Iyer", "status": "open", "members": 1, "must_not_merge_with": "procurement-form"},
+    "pagination": {"owner": "Rahul Mehta", "status": "open", "members": 2, "due": "2026-09-23"},
+    "renewal-one-pager": {"owner": "Priya Nair", "status": "open", "members": 2, "due": "2026-10-02"},
+    "sso-estimate": {"owner": "Rahul Verma", "status": "open", "members": 2, "due": "2026-09-28"},
+    "customer-quotes": {"owner": "Lena Fischer", "status": "open", "members": 2, "due": "2026-10-02"},
+    "customer-quotes-publish": {"owner": "Lena Fischer", "status": "open", "members": 1, "note": "'publish the customer quotes' vs 'collect 5 customer quotes'; REVIEW: separate task or same chain? golden currently: separate, flagged possible_duplicate"}
+  }
+}

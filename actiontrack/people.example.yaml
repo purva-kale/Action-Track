@@ -1,0 +1,8 @@
+# Copy to people.yaml (gitignored) and edit. Placeholder addresses only.
+people:
+  - name: Priya Nair
+    aliases: [Priya N.]
+    email: priya.nair@example.com
+  - name: Priya Shah
+    aliases: [Priya S.]
+    email: priya.shah@example.com

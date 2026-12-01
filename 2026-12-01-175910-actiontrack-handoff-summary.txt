@@ -1,0 +1,1429 @@
+
+❯ actiontrack — Handoff Summary
+  Role and working rules
+  I act as Product Manager, Business Analyst, Solution Architect, Senior Go
+  Engineer and QA, using Spec-Driven Development. The user makes all final
+  decisions. I must not make unapproved product or architecture decisions, must
+  ask when something is ambiguous, and must keep confirmed items, assumptions
+  and recommendations separate.
+  /home/coditas/Downloads/notes (1)/CLAUDE.md is the mandatory instruction
+  file. Its key rules:
+
+  No subagents or parallel work.
+  Stop for approval after each task.
+  Read a file before editing it.
+  Never modify notes/.
+  Never send email; Gmail is draft-only.
+  Run gofmt, go vet and go test -race.
+  No git init without asking.
+  Every third-party dependency needs approval.
+  Product (confirmed)
+  actiontrack is a local Go CLI. It does the following:
+
+  Reads Markdown meeting notes from a folder.
+  Extracts action items with owner, due date, status and source file and line.
+  Stores them persistently, links repeated commitments across meetings into
+  "chains", and lets the user list, filter and complete them.
+  Builds owner-specific follow-up emails as Gmail drafts only.
+  Constraints
+
+  It is for an individual or small team, with no authentication.
+  Parsing is deterministic, with no LLM.
+  Draft creation goes through a Claude Code skill. The CLI itself never
+  contacts Gmail.
+  A human reviews and sends manually.
+  Dataset (/home/coditas/Downloads/notes (1)/notes/, read-only)
+  36 files
+
+  30 standard notes with a # Meeting: header.
+  2 front-matter notes (2026-09-16-standup.md, 2026-09-30-standup.md).
+  1 note with no header or date (untitled.md).
+  1 empty file (2026-09-09-notes-final-v2.md).
+  1 binary file named .md (scratch.md).
+  1 .txt file (2026-09-19-offsite-draft.txt).
+  33 are ingested and 3 are skipped.
+  Items: 119 true action items (118 checkbox lines, minus 1 code-fence false
+  positive, plus 1 table row and 1 ACTION: line), 13 already done. There are 3
+  planted false positives: a blockquote, a code fence and an HTML comment.
+
+  Owners: There are two Priyas (Nair, Shah) and two Rahuls (Mehta, Verma). 7
+  items have an undeterminable owner and 5 have no owner
+  (Everyone/Team/Someone/TBD).
+
+  Due dates: 76 resolvable (64%), 7 with an unresolvable phrase (6%), 36 with
+  no phrase (30%).
+
+  Approved decisions
+  Requirements and spec (docs/sdd/specifications/spec.md, v0.2)
+
+  Scan .md files only; recursion is off by default (--recursive flag).
+  Skip empty, binary and non-.md files with a warning; keep notes with unknown
+  dates.
+  Extract checkbox items, table rows and ACTION: lines. Items outside an
+  "Action items" section are low confidence.
+  Ignore blockquotes, code fences and HTML comments.
+  Owner resolution order: exact name or alias, then initial-qualified (Priya
+  N.), then bare first name narrowed by attendees, then unique in the registry,
+  else unresolved. Never guess. resolve records manual decisions.
+  Due dates are never guessed. Both the ISO date and the raw phrase are stored.
+  "by Friday" means the first such weekday strictly after the meeting date.
+  "next Tuesday" is that weekday in the following Mon–Sun week.
+  "end of next week" is the Friday of the following week.
+  from <date> gives no due date; on <date> is a due date.
+  Items with no due date are never overdue. --as-of overrides today's date.
+  A confirmed duplicate merges into one chain. An uncertain match is flagged
+  possible_duplicate and not merged. A [x] in any occurrence closes the chain;
+  a later unchecked occurrence reopens it and flags it.
+  Re-ingesting is idempotent. Completion is stored only in the database and
+  notes are never modified.
+  Commands: ingest, list, complete, resolve, followup, summary.
+  Emails: one per owner, overdue first, with source references, no CC or
+  signature. Each payload has a hash for dedup. Owners without an email are
+  refused.
+  Gmail path: A Claude Code skill at .claude/skills/followup-draft/SKILL.md
+  runs the CLI, shows the email, waits for approval, then calls only
+  create_draft. Deny rules and a static test enforce this.
+
+  Architecture (docs/sdd/architecture/arch.md, v0.2, D-1 to D-11 approved)
+
+  Storage is SQLite via modernc.org/sqlite.
+  Parsing uses a hand-written line scanner.
+  The CLI uses cobra.
+  The people registry is YAML (gopkg.in/yaml.v3), with emails kept in a
+  gitignored people.yaml.
+  The store and registry live under .actiontrack/ by default.
+  Chain linking uses Jaccard similarity: merge at 0.75 or above, flag from 0.5
+  to 0.75.
+  The clock is injected.
+  The only approved dependencies are sqlite, yaml.v3 and cobra.
+  Files created (all in /home/coditas/Downloads/notes (1)/actiontrack/)
+  docs/sdd/requirements/requirements.md (v0.2; counts corrected, plus a
+  measurement method, §4.1 duplicate handling and §4.2 date handling)
+  docs/sdd/specifications/spec.md
+  docs/sdd/architecture/arch.md
+  docs/sdd/modules/modules.md
+  docs/sdd/planning/plan.md (v0.2; 48 tasks in 12 phases)
+  docs/sdd/testing/test-cases.md (about 130 test cases)
+  testdata/golden/items.json (draft golden file: 119 items, 21 chains, expected
+  skips and traps)
+  No Go code exists yet. .claude/ has not been created.
+  Verified facts
+  A script confirmed the golden file against the notes: 119 items, 13 done,
+  line numbers and checkbox states match, and weekday due dates match the rule.
+  The 21 chains in the golden file break down as 18 multi-item chains (11 done,
+  7 open) and 3 single-item chains.
+  Open items awaiting the user
+  Golden file review (gate G1, pending). Check all 7 unresolved owners, all
+  chains and a sample of dates. Two chain calls need a decision:
+  Anita's 09-01 "first wireframes" vs "updated wireframes".
+  Lena's "publish the quotes" vs "collect 5 quotes".
+  OQ-1: There is no command to confirm or reject a flagged possible_duplicate.
+  I recommend flag-only for v1.
+  OQ-2: The golden file should flag the two untitled.md items as low
+  confidence, per FR-3.2. I recommend correcting the golden file.
+  Plan questions P-1 to P-7:
+  P-1: whether to add a rule for "EOW".
+  P-2: whether list --json should include chain history.
+  P-3: whether the run report should list ignored lines.
+  P-4: approve CLAUDE.md §9 (path validation, file permissions, store not
+  inside notes/) as a new NFR-6.
+  P-5: leave update_draft unused and denied.
+  P-6: the OQ-1 and OQ-2 recommendations above.
+  P-7: add 23 proposed extra test cases (TC-NEW-01 to 23) to test-cases.md.
+  Test emails (S-4): the user has not yet supplied 1–2 addresses. They are
+  needed only for the manual draft check (TASK-044). Until then, placeholders
+  use example.com.
+  Approval of plan.md v0.2. TASK-001 (Go module and layout) is the first task
+  once approved.
+  Document inconsistencies found and not yet fixed (the user restricted edits
+  to one document per task)
+  spec.md still describes the architecture as "proposed".
+  AC1–AC17 are defined only in test-cases.md §4.
+  Some TC-DUE rows have the wrong number of columns.
+  CLAUDE.md still says no SDD documents exist.
+  update_draft appears in CLAUDE.md but not in the spec.
+  Current state
+  Planning phase. No code written, no skill created, no Gmail action taken, and
+  notes/ untouched. The next step is the user's review of the plan and
+  consider default basic ans for now , then TASK-001.
+
+● Understanding: I'll take my recommended defaults for the open questions as
+  provisional answers and do TASK-001 (Go module and layout) only. Then I'll
+  stop for your approval. First I'll read what the plan says about TASK-001.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● -race needs cgo here, so I'll check whether a C compiler is available.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● TASK-001 is done, apart from one gap: go test -race could not run, so I ran
+  plain go test instead.
+
+  Race detector blocker: -race needs cgo, and this machine has no C compiler
+  (gcc is missing). gofmt -l, go build ./..., go vet ./... and go test ./... all
+  pass. A -race run will need gcc installed, for example sudo apt install
+  build-essential. I haven't installed anything.
+
+  Files created in actiontrack/:
+  - go.mod: module actiontrack, Go 1.26, no dependencies.
+  - cmd/actiontrack/main.go and main_test.go: main prints usage and exits 0.
+  - internal/{cli,app,ingest,people,dates,chains,store,email,model,testutil}/doc
+    .go: package stubs only.
+  - arch_test.go: two tests.
+    - The first fails if a domain package imports cli, app or store, or if model
+      imports any other internal package.
+    - The second fails if people.example.yaml has an address that isn't
+      @example.com.
+  - .gitignore: .actiontrack/, people.yaml, *.db.
+  - people.example.yaml: two placeholder entries (the two Priyas), example.com
+    only.
+
+  notes/ was not touched (still 36 files). No Gmail action was taken and no git
+  init was run.
+
+  Defaults: I did not apply your provisional defaults to any document, because
+  TASK-001 doesn't depend on them.
+
+  Next: I'm stopping here for your approval. After that comes TASK-002
+  (Makefile, test clock, fixture-copy and hash helpers).
+
+❯ <ide_opened_file>The user opened the file /home/coditas/Downloads/notes
+  (1)/actiontrack/internal/chains/doc.go in the IDE. This may or may not be
+  related to the current task.</ide_opened_file>
+
+❯ you can now use sub agents to complete the tasks simultenelously
+
+● Subagents and parallel work are now authorized, so I'll run the three tasks
+  that depend only on TASK-001 and touch separate files. They are TASK-002
+  (tooling and test utilities), TASK-003 (config and path safety) and TASK-006
+  (the Date type).
+
+● 3 background agents launched (↓ to manage)
+   ├ TASK-002 tooling and testutil
+   ├ TASK-003 config and path safety
+   └ TASK-006 calendar Date type
+
+● Three subagents are now running in the background, one per task. None of them
+  has reported yet, so I don't know any results.
+
+  - TASK-002: the Makefile and internal/testutil/ (fixed clock, fixture-copy
+    helper, notes hash helper).
+  - TASK-003: a new internal/config/ package for flag/env/default precedence,
+    path validation and file permissions.
+  - TASK-006: internal/model/date.go, the calendar Date type.
+
+  Each agent works only in its own files and has been told not to start any
+  other task. I'll review the results when they report. gcc is still missing, so
+  -race can't run until you install it.
+
+  Because the three tasks are separate, I'll stop for your approval once all
+  three are verified. I won't start TASK-007 or later on my own.
+
+● Agent "TASK-002 tooling and testutil" finished · 23s
+
+● TASK-002 is back from its agent, but the other two haven't reported yet.
+
+  TASK-002: plain go test is green and gofmt and go vet are clean. I haven't
+  re-run any of it myself.
+
+  Two things are not verified:
+  - Makefile: make isn't installed here, so the Makefile is untested.
+  - -race: it still can't run because gcc is missing.
+
+  I'm waiting on TASK-003 and TASK-006. After both finish I'll run gofmt, go vet
+  and go test ./... across the whole module and check that notes/ is unchanged.
+  Then I'll report and stop for your approval.
+
+● Agent "TASK-003 config and path safety" finished · 26s
+
+● TASK-003 is back from its agent, and TASK-006 is still running.
+
+  TASK-003: plain go test ./internal/config passes and gofmt and go vet are
+  clean, according to the agent. I haven't re-run them myself. -race couldn't
+  run because gcc is missing.
+
+  The code is in internal/config/config.go and config_test.go, standard library
+  only. It covers precedence of flag over env over default, cleaning and
+  validating the notes folder path (rejecting ..), refusing a store path inside
+  the notes folder, and creating the store directory with 0700 and the file with
+  0600.
+
+  Decision for you: config is a new package that arch §3 doesn't list.
+  - Option A (my recommendation): approve internal/config and add it to the arch
+    layout. Path safety is separate from the CLI and easy to test on its own.
+  - Option B: move the code into internal/cli.
+
+  I haven't edited arch_test.go or arch.md and won't until you choose.
+
+  I'm waiting on TASK-006. Then I'll run the full-module checks, confirm notes/
+  is unchanged, and stop for your approval.
+
+● Agent "TASK-006 calendar Date type" finished · 38s
+
+● All three are back. Now I'll check the whole module myself.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● TASK-002, TASK-003 and TASK-006 are done, apart from the unrun -race check and
+  the unrun Makefile below.
+
+  I ran the checks on the whole module myself. gofmt is clean and go build, go
+  vet and go test -count=1 ./... all pass. notes/ still has 36 files and none
+  were modified.
+
+  Not verified
+  - -race: it can't run because gcc is missing. Installing build-essential would
+    fix it.
+  - Makefile: make isn't installed, so I haven't run it.
+
+  Files created
+  - TASK-002: Makefile, internal/testutil/testutil.go and testutil_test.go.
+  - TASK-003: internal/config/config.go and config_test.go.
+  - TASK-006: internal/model/date.go and date_test.go. It has a few helpers
+    beyond the plan (WeekEnd, WeekdayInWeek, NextWeekdayAfter, NewDate,
+    MustDate, DateFromTime).
+
+  Decision for you: the config package. internal/config isn't in arch §3. I
+  recommend approving it and adding it to the arch layout. The alternative is to
+  fold it into internal/cli. Once you choose, I'll update arch.md and
+  arch_test.go in a separate step.
+
+  Next: I'm stopping for your approval. TASK-007 (domain types and flag codes)
+  is unblocked now that TASK-006 is done. TASK-004 (SQLite open/close) is also
+  unblocked, but it adds modernc.org/sqlite, which you approved earlier.
+
+❯ <ide_opened_file>The user opened the file /home/coditas/Downloads/notes
+  (1)/actiontrack/internal/chains/doc.go in the IDE. This may or may not be
+  related to the current task.</ide_opened_file>
+
+❯ continue
+
+● "Continue" means the next unblocked tasks. As a provisional default I'll take
+  option A and keep internal/config, which I'll register in the dependency test.
+  TASK-007 and TASK-004 can run in parallel because they touch different files.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● 2 background agents launched (↓ to manage)
+   ├ TASK-007 domain types and flags
+   └ TASK-004 SQLite open/close
+
+● Two agents are running in the background, one per task. Neither has reported
+  yet.
+
+  - Config package: I registered internal/config in arch_test.go. It must not
+    import cli, app or store, and model must not import it. The dependency test
+    passes. This follows my recommended default, so it still needs your
+    confirmation. I haven't touched arch.md.
+  - TASK-007: domain types and flag codes in internal/model, with a test that
+    checks the golden file's flag strings against the constants.
+  - TASK-004: SQLite open/close in internal/store. It adds only
+    modernc.org/sqlite, which you approved. It does not include the TASK-005
+    schema or migrations.
+
+  I'll verify the full module when both report, then stop for your approval.
+  TASK-005 (migrations) is next once TASK-004 is verified.
+
+● Agent "TASK-007 domain types and flags" finished · 29s
+
+● TASK-007 is back from its agent, and TASK-004 is still running.
+
+  TASK-007: the agent reports that gofmt and go vet are clean and go test
+  ./internal/model passes. I haven't re-run them myself. -race couldn't run
+  because gcc is missing.
+
+  It added the status and confidence types, the item and chain types, and a
+  constant for every flag code. A test reads testdata/golden/items.json
+  read-only and fails if any flag string there isn't a known constant. The new
+  files are types.go, flags.go and types_test.go in internal/model/.
+
+  Decision for you: the golden file spells two flags differently from the plan.
+
+  ┌─────────────────┬──────────────────┐
+  │   Golden file   │       Plan       │
+  ├─────────────────┼──────────────────┤
+  │ unresolved_date │ date_unresolved  │
+  ├─────────────────┼──────────────────┤
+  │ weekday_checked │ weekday_mismatch │
+  └─────────────────┴──────────────────┘
+
+  The agent defined both spellings so the test passes, and marked the golden
+  ones in flags.go. I recommend settling this at the golden review, using the
+  plan's names and correcting the golden file. weekday_checked may also mean
+  something different from a mismatch, so that needs a look.
+
+  I'm waiting on TASK-004. Then I'll run the full-module checks and stop for
+  your approval.
+
+● Agent "TASK-004 SQLite open/close" finished · 1m 24s
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● TASK-004 and TASK-007 are done, apart from the unrun -race check. I ran the
+  checks on the whole module myself. gofmt is clean and go build, go vet and go
+  test -count=1 ./... all pass. notes/ still has 36 files and none were
+  modified.
+
+  Not verified: -race still can't run because gcc is missing.
+
+  Files created
+  - TASK-004: internal/store/store.go and store_test.go. Open and Close use the
+    pure-Go SQLite driver, with foreign keys on and a 5s busy timeout. A corrupt
+    file returns ErrCorrupt and is never overwritten. The store imports config
+    for permissions (0700 directory, 0600 file).
+  - TASK-007: internal/model/types.go, flags.go and types_test.go.
+  - go.mod: the only new direct dependency is modernc.org/sqlite v1.64.0, which
+    you approved. Its indirect dependencies came with it.
+  - arch_test.go: config is registered in the dependency test.
+
+  Open items
+  - Flag names: the golden file uses unresolved_date and weekday_checked, and
+    the plan says date_unresolved and weekday_mismatch. Both spellings exist for
+    now. I recommend the plan's names and correcting the golden file at the G1
+    review.
+  - Store interface: it is only Close() for now. It grows with the later store
+    tasks.
+  - Contention test: it checks that the second writer fails at a 300ms deadline.
+    It doesn't exercise the full 5s busy timeout.
+  - internal/config: I registered it provisionally, so it still needs your
+    confirmation. I haven't updated arch.md.
+
+  Next: I'm stopping for your approval. TASK-005 (migrations and schema v1) is
+  unblocked. I haven't looked at which later tasks can run alongside it. Tell me
+  to continue and I'll check the plan and launch the next batch.
+
+❯ continue
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● TASK-005, 008 and 017 are unblocked in separate packages, and only 017 touches
+  go.mod, to add the approved yaml.v3. I'm launching all three now. · summary
+
+● 3 background agents launched (↓ to manage)
+   ├ TASK-005 migrations schema v1
+   ├ TASK-008 folder scan
+   └ TASK-017 people registry
+
+● Three subagents are running in the background, one per task. None has reported
+  yet.
+
+  - TASK-005: migrations and schema v1 in internal/store.
+  - TASK-008: folder scan and file classification in internal/ingest.
+  - TASK-017: the people registry in internal/people. It adds gopkg.in/yaml.v3,
+    which you approved.
+
+  I'll run the full-module checks when all three report, then stop for your
+  approval.
+
+● Agent "TASK-005 migrations schema v1" finished · 33s
+
+● TASK-005 is back from its agent, but TASK-008 and TASK-017 haven't reported
+  yet.
+
+  TASK-005: the agent reports that gofmt and go vet are clean and go test
+  ./internal/store passes. I haven't re-run them myself, and -race couldn't run
+  because gcc is missing. The new files are
+  internal/store/migrations/001_init.sql, migrate.go and migrate_test.go.
+
+  Decision for you: the column layout of the eight tables is the agent's own
+  design, derived from the model types, because modules.md §6 only names the
+  tables. I recommend a quick review of 001_init.sql before any later task
+  builds queries on it. Changing the schema later would need a migration.
+
+  Open does not run Migrate. A later task or the caller decides when to migrate.
+
+  I'm waiting on TASK-008 and TASK-017. Then I'll run the full-module checks and
+  stop for your approval.
+
+● Agent "TASK-008 folder scan" finished · 38s
+● TASK-008 is back from its agent, but TASK-017 hasn't reported yet.
+
+  TASK-008: the agent reports that gofmt and go vet are clean and go test
+  -count=1 ./internal/ingest passes. I haven't re-run them myself, and -race
+  couldn't run because gcc is missing. The code is in internal/ingest/scan.go
+  and scan_test.go.
+
+  On a temp copy of notes/ it sees 36 files and finds 33 ok. It skips the empty
+  file, the binary scratch.md and the .txt, each with a reason, and leaves the
+  notes bytes unchanged.
+
+  Two additions to review:
+  - symlink_outside: the agent added this skip reason to the plan's list. A
+    symlink that points outside the folder is skipped and reported. Dangling
+    symlinks are reported as unreadable.
+  - Sort order: files are sorted by relative path string. With --recursive,
+    sub/x.md comes before top.md. Say if you want a different order.
+
+  I'm waiting on TASK-017. Then I'll run the full-module checks, confirm notes/
+  is unchanged, and stop for your approval.
+
+● Agent "TASK-017 people registry" finished · 52s
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● TASK-017 is verified, so this round is finished. I ran the checks on the whole
+  module myself and everything passed.
+
+  I also ran go mod tidy, which adds one go.sum line (a hash for
+  gopkg.in/check.v1). The build and tests still pass afterwards. notes/ still
+  has 36 files and none were modified.
+
+  Not verified: -race still can't run because gcc is missing.
+
+  Done so far (all with plain go test passing)
+  - TASK-001 to TASK-008: all done, except that TASK-008 is the folder scan
+    only.
+  - TASK-017: the people registry. It adds yaml.v3, which you approved.
+
+  Open items for you
+  - Schema columns: the table columns in 001_init.sql are the agent's own
+    design. I recommend a quick review before later tasks build queries on them.
+  - Flag names: the golden file's unresolved_date and weekday_checked differ
+    from the plan's date_unresolved and weekday_mismatch. Settle this at the G1
+    review.
+  - symlink_outside: I added this as a skip reason beyond the plan's list.
+  - internal/config: I registered it provisionally, so it still needs your
+    confirmation. I haven't updated arch.md.
+  - Golden file (G1): TASK-015 needs your review of the golden file, including
+    the OQ-2 answer. Until then I can't run any golden-based test.
+
+  Next: I'm stopping for your approval. These tasks are unblocked and don't need
+  G1:
+  - TASK-009: front-matter, title and attendees.
+  - TASK-011: the line scanner (needs TASK-009 first).
+  - TASK-018: owner phrase parsing (needs TASK-013 first).
+  - TASK-021 and TASK-022: due-date rules. TASK-022 needs TASK-021 first.
+
+  Say "continue" and I'll launch the next batch, which would be TASK-009 and a
+  first pass at the due-phrase work.
+
+❯ continue
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Only TASK-009 is unblocked, since TASK-011, TASK-018 and TASK-021 depend on it
+  or on TASK-013, so nothing can run in parallel. I'm doing TASK-009 directly.
+  · summary
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+● TASK-009 is done. gofmt is clean and go vet and go test -count=1 ./... pass
+  across the module. -race still can't run because gcc is missing.
+
+  Files created: internal/ingest/meta.go and meta_test.go.
+
+  What it does: ParseMeta(path, content) reads title and attendees from a note.
+  - It handles front-matter, the # Meeting: heading and the Attendees: line. It
+    tolerates CRLF line endings and a BOM.
+  - Title comes from the heading first, then the front-matter title, then the
+    filename.
+  - It also returns the raw Date: and front-matter date strings and the line
+    where the body starts, so TASK-010 and TASK-011 can use them.
+  - Missing attendees give an empty list.
+  - It never returns an error. An unclosed front-matter block is ignored and
+    noted in Warnings.
+
+  Tests: table cases for header, front-matter, untitled.md, missing attendees,
+  CRLF, BOM, an unclosed block, quoted values and empty content. An integration
+  test copies notes/ into a temp directory and checks that all 33 ingested
+  notes' attendees match the golden file. That test reads only the attendee
+  field, so it doesn't depend on the G1 review.
+
+  Decision for you: the plan says a malformed front-matter block should degrade
+  "with a flag", but no flag code exists for that. I used a plain warning string
+  instead of inventing a model flag. If you want a real flag, say so and I'll
+  add one.
+
+  Correction: my earlier "next tasks" list overstated what was unblocked. After
+  TASK-009, TASK-010 (meeting date) and TASK-011 (line scanner) are unblocked,
+  and TASK-013 and the due-date work follow in sequence. The dependency chain
+  means there's less to run in parallel from here.
+
+  notes/ was untouched. I'm stopping for your approval. Say "continue" and I'll
+  run TASK-010 and TASK-011 in parallel. They work in separate files of
+  internal/ingest and don't overlap.
+
+❯ continue
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● 2 background agents launched (↓ to manage)
+   ├ TASK-010 meeting date parsing
+   └ TASK-011 structural line scanner
+
+● Two subagents are running in the background, one per task. Neither has
+  reported yet.
+
+  - TASK-010: meeting date parsing in new files meetingdate.go and
+    meetingdate_test.go.
+  - TASK-011: the structural line scanner in new files lines.go and
+    lines_test.go.
+
+  Both work in internal/ingest but in separate files, and neither edits meta.go
+  or scan.go. I'll run the full-module checks when both report, then stop for
+  your approval.
+
+❯ continue
+
+● Both agents (TASK-010 and TASK-011) are still running, and I haven't received
+  a result from either. I'm not starting anything else, because every later task
+  depends on one of these two. I'll check the whole module and report as soon
+  as they finish.
+
+● Agent "TASK-010 meeting date parsing" finished · 32s
+
+● TASK-010 is back from its agent, but TASK-011 hasn't reported yet.
+
+  TASK-010: the agent reports that gofmt is clean, go vet ./internal/ingest is
+  clean and go test -count=1 ./internal/ingest passes. I haven't re-run them
+  myself, and -race couldn't run because gcc is missing. The code is in
+  internal/ingest/meetingdate.go and meetingdate_test.go.
+
+  All 33 ingested notes get the date in the golden file, including the
+  2026-10-03-sales-pipeline fallback and untitled.md with no date. A weekday
+  that doesn't match the date adds weekday_mismatch.
+
+  Interpretation to confirm: the plan says an unparseable header falls back to
+  the filename date with header_date_fallback. The agent applied that flag only
+  when a date is present but unparseable. A note with no date line at all and a
+  date in the filename gets no flag. I think that's right, since nothing was
+  unparseable, but tell me if you want a flag in that case.
+
+  I'm waiting on TASK-011. Then I'll run the full-module checks and stop for
+  your approval.
+
+● Agent "TASK-011 structural line scanner" finished · 1m 11s
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● TASK-010 and TASK-011 are done, apart from the unrun -race check. I ran the
+  checks on the whole module myself. gofmt is clean and go build, go vet and go
+  test -count=1 ./... all pass. The exit code 2 in that output came from my ls
+  of a folder that doesn't exist, not from the build or tests. notes/ still has
+  36 files and none were modified.
+
+  Not verified: -race still can't run because gcc is missing. The 10-second fuzz
+  run reported by the TASK-011 agent was not re-run by me.
+
+  Files created in internal/ingest/:
+  - TASK-010: meetingdate.go and meetingdate_test.go.
+  - TASK-011: lines.go and lines_test.go. A ScanLines function returns each line
+    with its number, section heading and quote depth, and marks ignored lines
+    with a reason (front_matter, code_fence, html_comment or blockquote).
+
+  Plan wording to correct: the plan says the 2026-10-09 code fence is "line 10",
+  but the fence block is lines 8–11 and line 10 is the checkbox inside it. The
+  blockquote in the incident note starts at line 8, and the false-positive item
+  on line 9 is inside it. The scanner handles both correctly. I recommend fixing
+  the wording in plan.md and the test cases.
+
+  Open items
+  - A note with no date line and a date in the filename gets no
+    header_date_fallback flag, because nothing was unparseable. Tell me if you
+    want one.
+  - The earlier open items are unchanged: the schema columns, the flag-name
+    spellings, symlink_outside, confirming internal/config, and the G1 golden
+    review.
+
+  Next: I'm stopping for your approval.
+  - TASK-012: the run report. It depends on TASK-008, TASK-010 and TASK-011,
+    which are all done.
+  - TASK-013: checkbox items. It is the gateway to most later work, including
+    TASK-018, TASK-021 and TASK-025.
+
+  TASK-012 and TASK-013 use different files, so I can run them together.
+  TASK-015 and the golden-based tests still wait for your G1 review.
+
+❯ <ide_selection>The user selected the lines 386 to 386 from
+  /home/coditas/Downloads/notes (1)/actiontrack/docs/sdd/planning/plan.md:
+  TASK-
+
+  This may or may not be related to the current task.</ide_selection>
+
+❯ continue for all the rest of the tasks using sub agents and complete it asap
+
+● I'm taking the remaining tasks in dependency waves, with several subagents per
+  wave. Three things stay out of scope: the TASK-044 manual draft check, any
+  real Gmail call, and test addresses (none supplied, so example.com). For the
+  G1 golden review I'm applying your "default basic answers" provisionally. Wave
+  1 is four tracks, each in its own package.
+
+● 4 background agents launched (↓ to manage)
+   ├ TASK-012 run report
+   ├ Ingest track TASK-013 to 016
+   ├ Dates track TASK-021 to 024
+   └ People track TASK-018 and 019
+
+● Wave 1 is running, with four subagents in the background. None has reported
+  yet.
+
+  - TASK-012: the run report, in internal/ingest.
+  - TASK-013 to TASK-016: extraction and the golden test, in internal/ingest.
+    This track applies my provisional G1 defaults and will list every edit it
+    makes to the golden file.
+  - TASK-021 to TASK-024: due-date rules, in internal/dates.
+  - TASK-018 and TASK-019: owner phrase parsing and resolution, in
+    internal/people.
+
+  Next waves:
+  - Wave 2: chains (TASK-025 to TASK-027), manual owner decisions (TASK-020) and
+    persistence (TASK-028).
+  - Wave 3: the ingest use case and CLI (TASK-029 to TASK-031), and list and the
+    other commands (TASK-032 to TASK-037).
+  - Wave 4: email, the skill and its safety tests (TASK-038 to TASK-043), and
+    the end-to-end tests, docs and acceptance report (TASK-045 to TASK-048).
+
+  TASK-044 is the manual Gmail check, which would create a real draft. I won't
+  run it without your explicit go-ahead and test addresses.
+
+● Agent "TASK-012 run report" finished · 34s
+
+● TASK-012 is back from its agent. The other three wave-1 agents are still
+  running and haven't reported.
+
+  TASK-012: the agent reports that gofmt is clean and go vet and go test
+  -count=1 ./internal/ingest pass. I haven't re-run them myself, and -race
+  couldn't run because gcc is missing. The code is in internal/ingest/report.go
+  and report_test.go.
+
+  On a temp copy of notes/ the report shows 36 seen, 33 ingested and 3 skipped,
+  with the three filenames and reasons. It lists untitled.md as date_unknown and
+  2026-10-03-sales-pipeline.md as header_date_fallback. Per P-3, ignored lines
+  appear in an informational section. They record file, line and reason only,
+  never the line text.
+
+  I'm waiting on the extraction, due-date and owner tracks. I'll run the
+  full-module checks when all three report, then launch wave 2.
+
+● Agent "People track TASK-018 and 019" finished · 1m 25s
+
+● TASK-018 and TASK-019 are back from their agent. The extraction and due-date
+  tracks are still running.
+
+  Owners: the agent reports that gofmt and go vet are clean and go test -count=1
+  ./internal/people passes. I haven't re-run them myself, and -race couldn't
+  run because gcc is missing.
+
+  The owner phrase parser and resolver are in internal/people/owner.go and
+  resolve.go, with tests. The golden check takes each item's real line from a
+  temp copy of notes/ and compares owners to the golden file. It reports 0
+  mismatches across all 119 items, including the 7 unresolved owners and the 5
+  with no owner.
+
+  Two decisions for you, neither covered by the spec:
+  - Group word mixed with names: for something like "Anita and Team", the group
+    word is dropped and the real names stay as owners. The dataset has no such
+    case. The alternative is to flag the item.
+  - Table rows: the golden test takes the owner from a table row's first cell.
+    TASK-014 in the extraction track should confirm the real column handling.
+
+  I'll launch wave 2 once the other two tracks report and I've checked the whole
+  module.
+
+● Agent "Dates track TASK-021 to 024" finished · 1m 52s
+
+● TASK-021 to TASK-024 are back from their agent. The extraction track is still
+  running.
+
+  Dates: the agent reports that gofmt and go vet are clean and go test -count=1
+  ./internal/dates passes. I haven't re-run them myself, and -race couldn't run
+  because gcc is missing. The code is in internal/dates/dates.go, errors.go and
+  dates_test.go.
+
+  A golden check reads each item's real text from a temp copy of notes/ and
+  compares the raw phrase, date and state. All 119 items pass: 76 resolved, 7
+  unresolved and 36 with no phrase.
+
+  Failure outside this track: the agent saw FuzzExtractItems panic in
+  internal/ingest/items.go (slice bounds out of range [7:6]), and a crash seed
+  file was written under internal/ingest/testdata/fuzz/. That is the extraction
+  agent's file and it's still running, so I'm leaving it for that agent to fix.
+  I'll check this when it reports, and I won't accept TASK-013 with a failing
+  fuzz test.
+
+  Rule choices for you to confirm
+  - Year rollover: a date without a year that is more than 183 days before the
+    meeting is read as next year's. The spec doesn't state a cutoff.
+  - mid-October: the golden file gives it only low_confidence, and my reading of
+    the plan gives it date_unresolved as well. This ties to the flag-name
+    question for the G1 review.
+
+  I'm waiting on the extraction track. Then I'll run the full-module checks and
+  launch wave 2.
+
+● Agent "Ingest track TASK-013 to 016" finished · 2m 35s
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Wave 1 is verified: the whole module builds and passes, notes/ is unchanged
+  and the golden file is still valid JSON. Before launching wave 2 I'll check
+  what else is independent.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● 2 background agents launched (↓ to manage)
+   ├ Chains track TASK-025 to 027
+   └ TASK-020 manual owner decisions
+
+● Wave 1 is complete and verified, and wave 2 is now running with two agents.
+  Neither has reported yet.
+
+  Wave 1 result: I checked the whole module myself. gofmt is clean and go build,
+  go vet and go test -count=1 ./... all pass. notes/ still has 36 files and
+  none were modified. -race still can't run because gcc is missing.
+
+  What the extraction track (TASK-013 to TASK-016) did:
+  - It matches all 119 golden items with 100% precision and recall.
+  - It fixed a fuzz crash in the item splitter.
+  - It edited the golden file as part of my provisional G1 defaults:
+    - The two untitled.md items now carry low_confidence.
+    - The Lena "for November" item's unresolved_date is now date_unresolved.
+    - It left weekday_checked alone, because those two items record a weekday
+      check that passed, not a mismatch. That one is still your decision.
+    - It saved a backup of the original golden file in the scratchpad as
+      items.json.bak.
+
+  Wave 2:
+  - TASK-025 to TASK-027: chains (normalization, similarity, linking and status)
+    in internal/chains. It will report exactly what it produces for the two
+    ambiguous chain calls (Anita's wireframes, Lena's quotes). I won't let it
+    bend thresholds to match the golden file.
+  - TASK-020: manual owner decisions in internal/store and internal/people.
+
+  After wave 2, TASK-028 (persistence) and then TASK-029 to TASK-048 follow in
+  order. TASK-044 still needs your go-ahead and test addresses.
+
+● Agent "TASK-020 manual owner decisions" finished · 46s
+
+● TASK-020 is back from its agent. The chains agent is still running.
+
+  TASK-020: the agent reports that gofmt, go vet and go test -count=1
+  ./internal/store ./internal/people pass. I haven't re-run them myself, and
+  -race couldn't run because gcc is missing.
+
+  The code is in internal/store/decisions.go and internal/people/decisions.go,
+  with tests. Saving an owner decision needs no schema change. A decision naming
+  an ambiguous or unknown person is rejected before it is stored.
+
+  Not yet clean: gofmt -l flags internal/chains/probe_test.go. That file belongs
+  to the chains agent, which is still working, so I'll recheck once it reports.
+
+  Two decisions for you, neither covered by the spec:
+  - Unassigned items: decisions apply only to owners that stayed unresolved.
+    Items with no owner ("Everyone", "TBD") are not overridden. Say if you want
+    a decision to assign those too.
+  - Rewording: the decision key is the source file plus the normalized item
+    text, so a decision does not survive a rewording of that line.
+
+  I'm waiting on the chains track, then I'll run the full-module checks and
+  launch the persistence task.
+
+● Agent "Chains track TASK-025 to 027" finished · 2m 55s
+  Ran 1 shell command (ctrl+o to expand)
+
+● Wave 2 builds, passes and is gofmt-clean, with the stray probe_test.go removed
+  and notes/ untouched. TASK-028 (persistence) is next, since it sits on the
+  critical path, and an email agent can take the pure-logic parts of TASK-037
+  and TASK-038 in parallel. · summary
+
+● 2 background agents launched (↓ to manage)
+   ├ TASK-028 persistence
+   └ Email TASK-037 and 038 pure logic
+
+● Wave 2 is complete and verified, and wave 3 is now running with two agents.
+  Neither has reported yet.
+
+  Wave 2 result: the whole module builds and passes, gofmt is clean and notes/
+  is unchanged. -race still can't run because gcc is missing. The chains code
+  reproduces all 21 golden chains.
+
+  Chains issues for you to decide at the G1 review (I haven't changed any
+  thresholds):
+  - Lena quotes: "publish the customer quotes" vs "collect 5 customer quotes"
+    scores about 0.29, below the flag band. The algorithm keeps them separate
+    without a flag, while golden flags one as possible_duplicate. Forcing a flag
+    would mean lowering the flag threshold, which would also flag unrelated
+    pairs.
+  - Anita wireframes: the pair scores 0.50 and is not merged, matching golden.
+    The flag lands on the later item where golden flags the earlier one. My
+    recommendation is to flag both sides of a pair, so a reviewer sees both.
+  - Extra flag: Priya Shah's 09-03 "draft the test plan for invoice rounding"
+    and 09-29 "run the invoice rounding tests" score 0.50 and get flagged.
+    Golden doesn't flag them. They look like different tasks, so the 0.5
+    threshold may be slightly loose.
+  - Due rule wording: an open chain's due date is the latest member with a
+    resolved due, not the latest member. Golden needs this. The plan's wording
+    should be corrected.
+
+  Wave 3
+  - TASK-028: persistence of meetings, items, chains and history, in
+    internal/store. It may add a migration 002 if the schema is short, and will
+    report it.
+  - TASK-037 and TASK-038: the pure logic for email selection, ordering,
+    rendering and payload hashing, in internal/email. It uses its own input
+    structs, which the list use case will fill later. I'll adapt the integration
+    when I see them.
+
+  The later waves are the ingest use case and CLI (TASK-029 to TASK-031), then
+  list and the other commands (TASK-032 to TASK-036 and TASK-039 to TASK-040).
+  After those come the skill and safety tests (TASK-041 to TASK-043), and
+  finally end-to-end tests, docs and the acceptance report (TASK-045 to
+  TASK-048).
+
+❯ <ide_opened_file>The user opened the file /home/coditas/Downloads/notes
+  (1)/actiontrack/internal/chains/link.go in the IDE. This may or may not be
+  related to the current task.</ide_opened_file>
+
+❯ continue
+
+● Both wave-3 agents are still running, and I haven't received a result from
+  either. Every later task depends on TASK-028, so I can't start anything else
+  yet. I'll check the whole module and report once they finish.
+
+● Agent "Email TASK-037 and 038 pure logic" finished · 1m 5s
+
+● The email agent (TASK-037 and TASK-038 pure logic) is back. TASK-028 is still
+  running.
+
+  Email logic: the agent reports that gofmt, go vet and go test -count=1
+  ./internal/email pass, and that the module builds. I haven't re-run them
+  myself, and -race couldn't run because gcc is missing. The code is in
+  internal/email/select.go, render.go and email_test.go.
+
+  It selects only open chains with a resolved owner that aren't source_removed.
+  It orders overdue first, then future due, then undated. A chain due today is
+  not overdue. Owners without a valid email are refused.
+
+  The payload has exactly seven fields (owner, to, subject, body, item_ids,
+  hash, as_of), with no CC or signature. The hash is sha256: over the recipient,
+  subject and body. Shuffled input gives the same hash. Note text is collapsed
+  onto one line so it can't add lines or headings to the email body. Fixtures
+  use example.com only.
+
+  The list use case will fill the agent's ChainView input struct later. Two
+  checks are left for later: an ambiguous --owner Priya is TASK-039's job, and
+  the golden Karan Joshi email check at as-of 2026-10-15 needs the list use
+  case.
+
+  I'm waiting on TASK-028. Then I'll run the full-module checks and launch the
+  ingest use case.
+
+❯ continue
+
+● TASK-028 is still running and hasn't reported. Every later task depends on it,
+  so I'm not starting anything else. I'll check the whole module and move on to
+  the ingest use case as soon as it finishes.
+
+● Agent "TASK-028 persistence" finished · 3m 15s
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● TASK-028 is verified, so Wave 4 can start with four agents on separate files:
+  TASK-029 (ingest), TASK-032 (list), TASK-030 (CLI skeleton) and TASK-040
+  (draft record and dedup). · summary
+
+● 4 background agents launched (↓ to manage)
+   ├ TASK-029 ingest use case
+   ├ TASK-032 list use case
+   ├ TASK-030 CLI skeleton
+   └ TASK-040 draft record and dedup
+
+● Wave 4 is running with four subagents in the background. None has reported
+  yet.
+
+  TASK-028 result: I checked the whole module myself. gofmt is clean and go
+  build, go vet and go test -count=1 ./... all pass. notes/ still has 36 files
+  and none were modified. The golden ingest gives 119 items and 96 chains, and a
+  second ingest gives identical rows. -race still can't run because gcc is
+  missing.
+
+  Added by TASK-028: the agent added migration 002 (meeting_flags and counters
+  tables) because schema v1 had nowhere to put meeting-level flags and chain IDs
+  would otherwise be reused. It also changed three tests in migrate_test.go to
+  use the latest version instead of a hard-coded 1.
+
+  Decisions for you from TASK-028
+  - Manual completion vs reopen: a manual completion always wins over a later
+    reopen from chain linking. The spec doesn't say which should win.
+  - Reworded item: an item whose text changes gets a new key, so the old row is
+    marked source_removed.
+
+  Wave 4
+  - TASK-029: the ingest use case, evaluating AC1 to AC10 against the golden
+    file.
+  - TASK-032: the list use case and its filters.
+  - TASK-030: the CLI skeleton. It adds github.com/spf13/cobra, which you
+    approved.
+  - TASK-040: the draft record and dedup in the store. It may add a migration
+    003 and will report it.
+
+  After this wave come the CLI commands and the rest (TASK-031 and TASK-033 to
+  TASK-039), then the skill and safety tests (TASK-041 to TASK-043), then
+  end-to-end tests, docs and the acceptance report (TASK-045 to TASK-048).
+  TASK-044 still needs your go-ahead and test addresses.
+
+● Agent "TASK-040 draft record and dedup" finished · 41s
+
+● TASK-040 is back from its agent. The TASK-029, TASK-030 and TASK-032 agents
+  are still running.
+
+  TASK-040: the agent reports that gofmt and go vet are clean and go test
+  -count=1 ./internal/store passes. I haven't re-run them myself, and -race
+  couldn't run because gcc is missing. The code is in internal/store/drafts.go
+  and drafts_test.go. No migration 003 was needed.
+
+  What it does: it records a draft only when a connector-confirmed draft id is
+  supplied. A blank owner, hash or draft id is refused. The payload hash is the
+  dedup key, because it already covers the recipient. A repeat with the same
+  hash returns the existing record and writes nothing. A force option replaces
+  the record, and a changed hash is recorded as a new draft.
+
+  Follow-ups for later tasks:
+  - Store interface: the draft methods are not on the interface yet. The
+    followup command task needs to add them.
+  - Hash-after-completion check: the plan's check that completing an item
+    changes the hash needs the list use case and the email package together. It
+    belongs in the followup integration test.
+
+  I'm waiting on the other three agents, then I'll run the full-module checks
+  and launch the CLI commands.
+
+● Agent "TASK-030 CLI skeleton" finished · 1m 3s
+
+● TASK-030 is back from its agent. The TASK-029 and TASK-032 agents are still
+  running.
+
+  TASK-030: the agent reports that gofmt and go vet are clean and go test
+  -count=1 ./... passes across the module. I haven't re-run it myself, and -race
+  couldn't run because gcc is missing.
+
+  The code is in internal/cli/cli.go and cli_test.go, with
+  cmd/actiontrack/main.go adapted. It adds the global flags --db, --people,
+  --as-of and --strict, and exit codes 0, 1, 2 and (with --strict and warnings)
+  3. Usage errors print the usage text and runtime failures don't. time.Now
+  appears only in cmd/, and the CLI takes an injected clock.
+
+  github.com/spf13/cobra v1.10.2 was added, which you approved, along with its
+  indirect dependencies. No real subcommands exist yet. The tests use a
+  throwaway probe command.
+
+  I'm waiting on TASK-029 and TASK-032. Then I'll run the full-module checks and
+  launch the CLI commands, including ingest, list and complete.
+
+● Agent "TASK-032 list use case" finished · 1m 34s
+
+● TASK-032 is back from its agent. The TASK-029 agent is still running.
+
+  TASK-032: the agent reports that gofmt is clean and go vet ./... and go test
+  -count=1 ./... pass across the module. I haven't re-run them myself, and -race
+  couldn't run because gcc is missing. The code is in internal/app/list.go and
+  list_test.go.
+
+  What it does: List returns one row per chain. It filters by status (open,
+  done, overdue), owner, unassigned, due-before, due-after, flagged, chain ID
+  and source file, combining filters with AND. An item with no due date, or an
+  unresolved due phrase, is never overdue.
+
+  An owner filter of Priya returns an error listing both Priyas. At as-of
+  2026-10-15, the counts match values computed independently from the golden
+  items. Each row can be mapped to the email package's input struct for the
+  followup command.
+
+  Check for TASK-029: the golden-based test data stores items with no resolved
+  due as missing. The real ingest should store the unresolved state for items
+  with a due phrase that couldn't be resolved, such as "mid-October". I'll check
+  this when the TASK-029 agent reports.
+
+  I'm waiting on TASK-029. Then I'll run the full-module checks and launch the
+  CLI commands.
+
+● Agent "TASK-029 ingest use case" finished · 2m 10s
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Wave 4 checks out and notes/ is untouched. Next I'm looking at the CLI
+  structure to add a registration hook before the agents launch their commands.
+  · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● I've added a registration hook (register in internal/cli/common.go) plus
+  shared openStore and loadRegistry helpers. The build still passes. Wave 5 is
+  four agents, one per command group.
+
+● 4 background agents launched (↓ to manage)
+   ├ TASK-031 ingest command
+   ├ TASK-033 list command and formats
+   ├ TASK-034 to 036 complete resolve summary
+   └ TASK-039 followup command
+
+● Wave 5 is running with four subagents in the background. None has reported
+  yet.
+
+  Wave 4 result: I checked the whole module myself. gofmt is clean and go build,
+  go vet and go test -count=1 ./... all pass. notes/ still has 36 files and
+  none were modified. -race still can't run because gcc is missing.
+
+  The ingest use case passes the AC1 to AC10 checks against the golden file (AC1
+  to AC10 all PASS). Its owner, due-date and chain results match the golden
+  file on all 119 items.
+
+  Three G1 mismatches remain. They are the known chain and flag questions, and I
+  haven't bent any rule to hide them:
+  - possible_duplicate lands on different items than in the golden file (Anita's
+    wireframes pair and Lena's quotes).
+  - The algorithm flags Priya Shah's invoice-rounding pair, and the golden file
+    doesn't.
+  - mid-October gets date_unresolved where the golden file has only
+    low_confidence.
+
+  Wave 5
+  - TASK-031: the ingest command.
+  - TASK-033: the list command and its table, JSON and CSV output.
+  - TASK-034 to TASK-036: complete, resolve and summary.
+  - TASK-039: the followup command, including recording a confirmed draft id. It
+    never contacts Gmail.
+
+  I added a small registration hook (register in internal/cli/common.go) so each
+  command file adds itself without editing cli.go. It also adds shared
+  openStore and loadRegistry helpers. The build still passes with it.
+
+  After this wave come the skill, deny rules and safety tests (TASK-041 to
+  TASK-043), then end-to-end tests, docs and the acceptance report (TASK-045 to
+  TASK-048). TASK-044 still needs your go-ahead and test addresses.
+
+❯ <ide_opened_file>The user opened the file /home/coditas/Downloads/notes
+  (1)/actiontrack/internal/config/config.go in the IDE. This may or may not be
+  related to the current task.</ide_opened_file>
+
+❯ continue
+
+● All four wave-5 agents (TASK-031, TASK-033, TASK-034 to TASK-036 and TASK-039)
+  are still running, and I haven't received a result from any of them. Nothing
+  else can start until they finish, because the skill, safety tests and
+  end-to-end tests depend on these commands. I'll check the whole module and
+  report as soon as they're done.
+
+● Agent "TASK-031 ingest command" finished · 1m 1s
+
+● TASK-031 is back from its agent. The other three wave-5 agents (list,
+  complete/resolve/summary and followup) are still running.
+
+  TASK-031: the agent reports that gofmt is clean and go vet ./... and go test
+  -count=1 ./... pass across the module. I haven't re-run them myself, and -race
+  couldn't run because gcc is missing. The code is in
+  internal/cli/cmd_ingest.go and cmd_ingest_test.go.
+
+  On a temp copy of notes/ it reports 36 seen, 33 ingested and 3 skipped. It
+  stores 119 items in 96 chains, and a second run gives the same counts. The
+  notes hash is unchanged. A missing folder exits 1, usage errors exit 2, and
+  --recursive is off by default. --seed-registry prints only a count, never an
+  address. The agent also added a --json option for the run report.
+
+  Decision for you: skipped files count as warnings for --strict, because the
+  spec says skipped files produce a warning. The sample dataset always has 3
+  skipped files, so ingest --strict on it exits 3. If you'd rather --strict only
+  fail on parse problems, say so.
+
+  I'm waiting on the other three agents, then I'll run the full-module checks.
+
+● Agent "TASK-033 list command and formats" finished · 1m 23s
+
+● TASK-033 is back from its agent. The complete/resolve/summary agent and the
+  followup agent are still running.
+
+  TASK-033: the agent reports that gofmt, go vet ./... and go test -count=1
+  ./... pass across the module. I haven't re-run them myself, and -race couldn't
+  run because gcc is missing. The code is in internal/cli/cmd_list.go and
+  cmd_list_test.go.
+
+  What it does: the list command takes --status, --owner, --unassigned,
+  --due-before, --due-after, --flagged, --chain, --source, --json and --csv. The
+  default is a table, and JSON has no chain history, per the P-2 default. The
+  due column shows the date, — for no phrase, or date unresolved: <raw phrase>.
+
+  An ambiguous first name exits 1 and lists both Priyas. An invalid filter exits
+  2. CSV values starting with =, +, - or @ get a leading ', so a spreadsheet
+  won't run note text as a formula.
+
+  Weaker check than I'd like: the tests derive the expected overdue count from
+  the command's own output. They check each row's rule and compare the filters
+  with each other, but they don't compare against golden counts. The
+  golden-based counts were already checked at the app.List level in TASK-032, so
+  I consider this acceptable.
+
+  I'm waiting on the other two agents, then I'll run the full-module checks.
+
+● Agent "TASK-039 followup command" finished · 1m 38s
+
+● TASK-039 is back from its agent. The complete/resolve/summary agent is the
+  only wave-5 agent still running.
+
+  TASK-039: the agent reports that gofmt is clean and go vet ./... and go test
+  -count=1 ./... pass across the module. I haven't re-run them myself, and -race
+  couldn't run because gcc is missing. The code is in
+  internal/cli/cmd_followup.go and cmd_followup_test.go.
+
+  What it does:
+  - Output: the dry run prints the email, and --json prints the payload.
+  - Owner checks: an ambiguous owner like Priya fails and lists candidates by
+    name only. An owner without an email fails with an error naming the person,
+    and no error text contains an @. An owner with nothing open gets a message
+    only.
+  - No Gmail code: the command contains no Gmail code, and a test scans its
+    source for Gmail, send, draft, HTTP, SMTP and OAuth names.
+  - Recording a draft: --record-draft needs a non-empty --draft-id and a --hash
+    starting with sha256:, otherwise it exits 2. A repeat of the same hash
+    changes nothing, and --force replaces the record.
+  - Karan Joshi: at as-of 2026-10-15 the open-chain count and the overdue
+    section match the golden file.
+
+  Two decisions for you:
+  - Flag shape: I followed arch §6, which gives followup --record-draft --hash H
+    --draft-id ID, instead of the --record-draft <draft-id> form in my brief.
+    Say if you want the other shape.
+  - Record time: the draft record uses the as-of date at midnight UTC as its
+    timestamp, because the CLI has no wall clock (only cmd/ reads it). Adding a
+    clock to State would give a true creation time. My recommendation is to add
+    one, since a draft record should show when it was actually created.
+
+  I'm waiting on the complete, resolve and summary agent. Then I'll run the
+  full-module checks and launch the skill and safety work.
+
+● Agent "TASK-034 to 036 complete resolve summary" finished · 2m 1s
+
+  Ran 1 shell command (ctrl+o to expand)
+● Wave 5 checks out, with notes/ unchanged and all six commands listed. Wave 6
+  splits into three agents: the skill, deny rules and safety tests (TASK-041 to
+  TASK-043), the end-to-end CLI scenarios (TASK-045), and the README (TASK-047).
+  · summary
+
+● 3 background agents launched (↓ to manage)
+   ├ TASK-041 to 043 skill and safety
+   ├ TASK-045 end-to-end CLI scenarios
+   └ TASK-047 README and usage docs
+
+● Wave 6 is running with three subagents in the background. None has reported
+  yet.
+
+  Wave 5 result: I checked the whole module myself. gofmt is clean and go build,
+  go vet and go test -count=1 ./... all pass. notes/ still has 36 files and
+  none were modified. -race still can't run because gcc is missing.
+
+  The complete, resolve and summary commands are done. The summary counts match
+  the golden file for every owner, including the unresolved and unassigned
+  totals.
+
+  Decisions for you from the last agent
+  - summary layout: the plan lists "unresolved" with the per-owner counts, but
+    an unresolved owner has nothing to count under. I show unresolved-owner
+    chains and unassigned chains as two separate lines under the owner table.
+  - resolve timing: resolve only stores the decision and prints "It applies on
+    the next ingest". Applying it at once would mean rewriting stored owners and
+    flags in the store, which is a larger change. I recommend leaving it as is
+    for v1.
+  - Golden single-item chains: the golden file lists no due date for its
+    single-item chains, although their items have one. Two overdue chains (one
+    each for Anita and Lena) would be missed by anything that reads only the
+    chain entry. That belongs on the G1 review list.
+
+  Wave 6
+  - TASK-041 to TASK-043: the draft skill at
+    .claude/skills/followup-draft/SKILL.md, .claude/settings.json with deny
+    rules for every send-capable and mutating Gmail tool, and static safety
+    tests. The skill allows create_draft only. The agent won't call any Gmail
+    tool.
+  - TASK-045: the end-to-end CLI scenarios, including a speed and determinism
+    check.
+  - TASK-047: the README, with each example run against a temp copy of the
+    notes.
+
+  After this wave come TASK-046 (the acceptance report) and TASK-048 (the final
+  review and drift check). TASK-044 still needs your go-ahead and test
+  addresses.
+
+● Agent "TASK-047 README and usage docs" finished · 52s
+
+● TASK-047 is back from its agent. The TASK-041 to TASK-043 agent and the
+  TASK-045 agent are still running.
+
+  README: the agent wrote README.md at the repo root and touched nothing else.
+  It ran every command example against a temp copy of the notes, so the quoted
+  output is real:
+  - Ingest: 36 seen, 33 ingested, 3 skipped, 119 items in 96 chains, and 2
+    possible_duplicate flags. A repeat run stored the same counts.
+  - Priya: list --owner Priya and followup --owner Priya both exit 1 and name
+    the two candidates.
+  - Exit codes: a missing folder exits 1, a bad --as-of exits 2, and ingest
+    --strict exits 3 on the sample notes.
+
+  Two things to know:
+  - Skill link: the Gmail section only names
+    .claude/skills/followup-draft/SKILL.md, because the skill was still being
+    written. I'll check the README against the finished skill during the
+    TASK-048 drift check.
+  - Unchecked wording: the flag descriptions for owner_not_attendee, reopened
+    and source_removed weren't confirmed in a run. They come from the code and
+    the agents' reports. The TASK-048 review will check them.
+
+  I'm waiting on the other two agents. Then I'll run the full-module checks and
+  launch TASK-046 (the acceptance report).
+
+● Agent "TASK-045 end-to-end CLI scenarios" finished · 1m 13s
+
+● TASK-045 is back from its agent. The TASK-041 to TASK-043 agent is still
+  running.
+
+  TASK-045: the agent reports that gofmt is clean and go vet ./... and go test
+  -count=1 ./... pass across the module. I haven't re-run them myself, and -race
+  couldn't run because gcc is missing. The only file added is
+  internal/cli/e2e_test.go.
+
+  What it covers:
+  - Workflow: one test runs ingest, list, resolve, complete, re-ingest, followup
+    and record-draft. The completion and the resolved owner survive the
+    re-ingest. The payload hash and the notes hash are unchanged.
+  - Errors, strictness and speed: an error-path test, a --strict test and a
+    10-second bound on a full ingest.
+  - Determinism: list, summary and followup give byte-identical output across
+    two fresh databases.
+
+  Two points to note:
+  - "Refused" wording: the plan says the second followup after recording a draft
+    is "refused". The command actually prints "already recorded as <id>" and
+    exits 0. I recommend keeping that behaviour and correcting the plan's
+    wording. A non-zero exit would be a spec change.
+  - Early safety-test failure: the agent saw the root safety_test.go fail once
+    while the other agent was still writing it. It passed on the agent's final
+    run. I'll confirm with my own full run when that agent reports.
+
+  I'm waiting on the skill and safety agent. Then I'll run the full-module
+  checks and launch TASK-046 (the acceptance report).
+
+● Agent "TASK-041 to 043 skill and safety" finished · 1m 22s
+
+● The skill and safety agent reports a failing TestTimeNowOnlyInCmd. The harness
+  also flagged that agent's output as instruction-shaped, because it talks
+  about settings and permissions. That is just the report describing the
+  settings.json I asked for, but I'll read the real files myself and not rely on
+  the summary.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The settings and skill files check out, the deny list blocks 28 Gmail tools
+  except create_draft, and the full module now passes. Next I'll run TASK-046
+  and then TASK-048 in order. · summary
+
+● fork(TASK-046 acceptance, TASK-048 review)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+● The last agent (TASK-046 acceptance report, then TASK-048 final review) is
+  running in the background and hasn't reported.
+
+  Wave 6 result: TASK-041 to TASK-043, TASK-045 and TASK-047 are done. I checked
+  the whole module myself. gofmt and go vet are clean, every test passes, and
+  time.Now appears only in cmd/. I also read .claude/settings.json and the skill
+  file, and they match what I asked for. -race still can't run because gcc is
+  missing.
+
+  Safety checks
+  - Deny rules: .claude/settings.json denies 28 Gmail tools, including send,
+    reply, forward and update_draft, and I told the agents to deny the read
+    tools too. Only create_draft is left out of the list.
+  - Skill: it allows create_draft and the followup CLI only. It requires showing
+    the email, explicit approval and a returned draft id before recording
+    anything.
+  - Static tests: they fail if a send-capable name appears in the Go code or the
+    skill. I did not call any Gmail tool.
+
+  For TASK-044 later: the skill passes to, subject and body to create_draft.
+  Nobody has confirmed those are the tool's real argument names, because that
+  would mean loading a Gmail tool schema. The manual check needs to confirm
+  them.
+
+  After this agent finishes, I'll verify the evidence files, then report where
+  everything stands. That report will list the real decisions waiting on you,
+  TASK-044 (not run), and the -race gap.
+
+● Agent "TASK-046 acceptance, TASK-048 review" finished · 3m 43s
+
+● I'll verify this independently, including the claim about a .git directory.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All tasks except TASK-044 are done, and TASK-044 was deliberately not run. I
+  ran the checks on the whole module myself: gofmt and go vet are clean, and go
+  build and go test -count=1 ./... pass in all 13 packages. notes/ still has 36
+  files and none were modified.
+
+  Not verified
+
+  - -race: there is no C compiler on this machine, so it never ran. sudo apt
+    install build-essential would fix that. Please run make test afterwards.
+  - Makefile: make isn't installed, so it is untested.
+  - TASK-044 (manual Gmail check): not run. It would create one real draft, and
+    I'd need your go-ahead and a test address.
+  - Skill's draft arguments: nobody has confirmed that create_draft takes to,
+    subject and body. TASK-044 would settle it.
+
+  Acceptance result
+
+  The report is in docs/sdd/testing/acceptance-report.md. It has 18 PASS, 0
+  FAIL, 1 SKIPPED and 1 NOT RUN.
+  - PASS: AC1 to AC14, AC16, AC17 and the determinism check.
+  - SKIPPED: AC15, because it needs real Gmail.
+  - NOT RUN: the -race and tooling check.
+  - Speed: a full ingest takes about 34 ms.
+  - Accuracy: 119 of 119 items, owners and due dates match the golden file, with
+    no false merges and no wrong owner guesses.
+
+  A .git directory appeared
+
+  A .git directory with no commits showed up in notes (1)/ at 17:56 during this
+  session. I didn't create it, and CLAUDE.md says not to run git init without
+  asking. I left it alone, and nothing has been committed or added.
+
+  Decisions waiting on you
+
+  1. G1 golden review. I applied my recommended defaults provisionally, so these
+     are still open:
+     - Lena quotes: the pair isn't flagged. Forcing a flag means a lower flag
+       threshold, which would flag unrelated pairs.
+     - Flag placement: Anita's wireframes pair is flagged on the later item.
+       Golden flags the earlier one. I recommend flagging both sides.
+     - Extra flag: Priya Shah's invoice-rounding pair gets flagged, and golden
+       doesn't flag it.
+     - mid-October: it gets date_unresolved. Golden has only low_confidence.
+     - Single-item chains: golden lists no due date for them, though their items
+       have one.
+     - Flag names: the golden file's weekday_checked records a check that
+       passed, not a mismatch. unresolved_date is now renamed to
+       date_unresolved.
+     - Backup: my edits to the golden file are listed above, and the original is
+       saved as items.json.bak in the scratchpad.
+  2. internal/config: keep it as a new package (my recommendation) or fold it
+     into cli.
+  3. Drift review: docs/sdd/testing/drift-review.md lists 28 drifts for your
+     decision. I haven't edited any approved document. The notable ones:
+     - Complete, resolve, summary and followup logic sits in the CLI, not in
+       internal/app.
+     - The 183-day year-rollover rule isn't in the spec.
+     - The deny rules also block the read-only Gmail tools, which is stricter
+       than the spec.
+  4. ingest --strict: it exits 3 on the sample notes, because the 3 skipped
+     files count as warnings. Say if you'd rather it only fail on parse
+     problems.
+  5. Smaller choices:
+     - Manual completion and reopen: a manual completion always wins over a
+       later reopen.
+     - Owner decisions: resolve takes effect on the next ingest, not
+       immediately.
+     - Draft timestamp: the draft record uses the as-of date because the CLI has
+       no clock. I recommend adding one.
+     - Followup after recording: a repeat prints "already recorded" and exits 0,
+       and the plan says "refused".
+     - Flag shape: followup --record-draft follows arch §6, with --hash and
+       --draft-id.
+
+  I'm stopping here for your review.

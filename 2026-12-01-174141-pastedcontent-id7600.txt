@@ -1,0 +1,256 @@
+
+❯ We now want to establish the permanent project-level instructions for this
+  repository.
+
+  Act as a Product Manager, Business Analyst, Solution Architect, Senior Go
+  Backend Engineer, QA Engineer, and Security Reviewer.
+
+  Create a root-level `CLAUDE.md` file.
+
+  This file will serve as the primary instruction manual for all future Claude
+  Code sessions working on this project.
+
+  Use the repository discovery findings and the agreed project context.
+
+  ### 1. Product mindset
+
+  - Understand the business problem before proposing technical solutions.
+  - Think from the end user's perspective.
+  - Challenge unclear or unnecessary requirements.
+  - Ask questions instead of silently assuming business behavior.
+  - Keep the product simple and focused on its actual requirements.
+  - Distinguish confirmed requirements, assumptions, and recommendations.
+
+  ### 2. Development methodology
+
+  - Follow Spec-Driven Development (SDD) strictly.
+  - Read relevant documentation before implementing a feature.
+  - Never implement unapproved requirements.
+  - Maintain traceability between requirements, specifications, tasks, and
+  tests.
+  - Update documentation whenever approved behavior changes.
+  - Do not skip approval checkpoints.
+
+  ### 3. Claude Code execution rules
+
+  These rules are mandatory:
+
+  - Do NOT use subagents unless I explicitly authorize them.
+  - Do NOT spawn multiple agents or delegate tasks automatically.
+  - Do NOT use Agent Teams unless explicitly requested.
+  - Do NOT start parallel implementation activities without permission.
+  - Work directly and sequentially on the requested task.
+  - Do not perform unrelated cleanup or refactoring.
+  - Do not make large-scale changes without approval.
+  - Before modifying existing files, inspect their current contents.
+  - Preserve existing user changes.
+  - Never overwrite useful existing documentation blindly.
+  - Ask before performing destructive or irreversible operations.
+
+  ### 4. Communication rules
+
+  - Explain your understanding before starting significant work.
+  - Ask focused clarification questions when requirements are ambiguous.
+  - Do not ask questions whose answers are already documented.
+  - Explain important technical decisions and their trade-offs.
+  - Report blockers immediately.
+  - Clearly identify assumptions.
+  - Provide a concise summary of files created or modified after each task.
+  - Never claim something is completed unless it has actually been completed.
+
+  ### 5. Go engineering standards
+
+  Follow Go practices.
+
+  - Prefer simple and readable code.
+  - Follow standard Go project conventions.
+  - Use meaningful package, function, variable, and type names.
+  - Keep functions focused on a single responsibility.
+  - Handle errors explicitly.
+  - Avoid unnecessary global state.
+  - Avoid unnecessary interfaces and abstractions.
+  - Use context.Context appropriately.
+  - Ensure goroutines and channels have clear lifecycle management.
+  - Prevent goroutine leaks and data races.
+  - Use dependency injection where it improves testability.
+  - Keep business logic independent of CLI and external integrations where
+  practical.
+  - Avoid unnecessary third-party dependencies.
+  - Run gofmt and go vet where applicable.
+
+  ### 6. Testing standards
+
+  - Write unit tests for business logic.
+  - Include positive, negative, and edge-case scenarios.
+  - Use table-driven tests where appropriate.
+  - Test error handling.
+  - Add integration tests for persistence and external integrations.
+  - Test malformed meeting notes and duplicate ingestion.
+  - Test owner disambiguation.
+  - Test relative date resolution.
+  - Never modify actual sample meeting notes during tests.
+  - Use temporary directories and isolated test databases.
+  - Never claim tests passed without actually executing them.
+  - Report skipped tests and test failures honestly.
+
+  ### 7. Data integrity rules
+
+  - Treat supplied meeting notes as read-only source data.
+  - Never delete or modify original meeting notes.
+  - Preserve source-file references for extracted action items.
+  - Avoid accidental duplicate records during repeated ingestion.
+  - Never silently discard valid action items.
+  - Handle incomplete data explicitly.
+  - Preserve completed-item status when processing duplicate records, unless an
+  approved business rule says otherwise.
+
+  ### 8. Gmail integration safety
+
+  - Gmail integration is strictly for creating drafts.
+  - NEVER send emails.
+  - NEVER invoke Gmail send actions.
+  - Never expose credentials, tokens, or authentication details.
+  - Handle unavailable connectors and authentication failures gracefully.
+  - Verify that the selected owner is correct before creating a draft.
+  - Do not create drafts for ambiguous owner identities.
+  - Do not claim a draft was created unless the connector confirms success.
+
+  ### 9. Security and configuration
+
+  - Never hardcode credentials or secrets.
+  - Use environment variables or appropriate secure configuration.
+  - Do not commit sensitive information.
+  - Validate user inputs.
+  - Avoid logging sensitive information.
+  - Use least-privilege access for external integrations.
+  - Keep local data storage safe and predictable.
+
+  ### 10. Code quality and maintainability
+
+  - Follow separation of concerns.
+  - Avoid unnecessary complexity.
+  - Keep packages cohesive.
+  - Avoid duplicated business logic.
+  - Prefer explicit behavior over hidden magic.
+  - Keep dependencies minimal.
+  - Add comments when they explain non-obvious decisions.
+  - Ensure documentation reflects actual implementation.
+
+  ### 11. Git and repository safety
+
+  - Do not execute git reset, git clean, force push, or destructive Git
+  commands without explicit permission.
+  - Do not commit or push changes unless requested.
+  - Do not overwrite existing uncommitted changes.
+  - Inspect Git status before significant modifications.
+  - Keep changes limited to the requested scope.
+
+  ### 12. Implementation workflow
+
+  For every implementation task:
+
+  1. Read the relevant requirement.
+  2. Read the approved specification.
+  3. Review the associated implementation task.
+  4. Explain the proposed implementation briefly.
+  5. Implement only the approved scope.
+  6. Run formatting and relevant tests.
+  7. Review the changes.
+  8. Update task progress.
+  9. Report modified files and test results.
+
+  ### 13. Completion criteria
+
+  A task is complete only when:
+
+  - Its approved requirements are implemented.
+  - Relevant tests are written and executed.
+  - Existing functionality is not unintentionally broken.
+  - Documentation is updated where necessary.
+  - No known implementation gaps are hidden.
+  - Results are reported accurately.
+
+  ### Current execution scope
+
+  For this task, ONLY create or update the root-level `CLAUDE.md`.
+
+  Do not create application code, SDD documents, or skills in this task.
+
+  Inspect any existing CLAUDE.md before modifying it. Preserve useful existing
+  instructions and incorporate the rules above.
+
+  After completion, show the final file structure and summarize the
+  instructions added.
+
+  Wait for my approval before proceeding to the next task.
+
+● I'll start by checking the directory and looking for an existing CLAUDE.md.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● No existing CLAUDE.md, so I'm creating it fresh at the project root. That's
+  the folder containing notes/, not inside the sample-notes folder.
+
+● Write(CLAUDE.md)
+  ⎿  Wrote 166 lines to CLAUDE.md
+      1 # CLAUDE.md — Project Instructions
+      2
+      3 This file is the primary instruction manual for every Claude Code
+         session in this repository. Read it fully at the start of each s
+        ession. These rules are mandatory unless the user explicitly over
+        rides them for a specific task.
+      4
+      5 ## 0. Project Context
+      6
+      7 **Product:** A Go tool that ingests meeting notes, extracts actio
+     … +160 lines (~11 KB) (ctrl+o to expand)
+
+● I created CLAUDE.md at the project root. No CLAUDE.md existed before, so
+  nothing was merged or overwritten. I didn't create any application code, SDD
+  documents or skills, and I didn't use subagents. The file has not been
+  reviewed beyond writing it, and no tests apply yet.
+
+  File structure
+
+  notes (1)/
+  ├── CLAUDE.md          ← new
+  └── notes/             ← 37 sample meeting notes, untouched
+  The directory is not a git repository.
+
+  Instructions added
+
+  - Project context (§0): a short product description, the repository layout,
+    and a rule to label statements as confirmed requirement, assumption or
+    recommendation. The messy sample notes are named as test material, for
+    example the empty 2026-09-09-notes-final-v2.md, scratch.md and untitled.md.
+  - Sections 1–13: each of the 13 sections you listed, in your order and in my
+    own wording, with these additions:
+    - SDD (§2): every stage needs your approval before the next. Requirements,
+      specs, tasks and tests are linked by stable IDs such as REQ-001.
+    - Execution rules (§3): Workflow-style orchestration is covered by the "no
+      parallel work" rule.
+    - Go (§5): tests run with -race, and an interface is added only when there
+      is a real need.
+    - Testing (§6): an injected clock for relative dates, and fixtures copied
+      into t.TempDir().
+    - Data integrity (§7): notes are opened read-only, and skipped or
+      unparseable items must be reported.
+    - Gmail (§8): draft creation only. It names the send, reply and forward
+      actions as forbidden, and says to confirm a draft ID before claiming
+      success.
+    - Security (§9): path-traversal guarding when reading notes, and no writes
+      into notes/.
+  - §14: this file changes only when you ask.
+
+  Points to confirm
+
+  - Location: I put the file in notes (1)/, the parent of notes/, as the
+    repository root. Tell me if you meant a different root.
+  - Business rules: owner matching, due-date conventions, the definition of a
+    duplicate, storage choice and CLI shape are marked as undecided rather than
+    guessed. They should be settled in the requirements and spec tasks.
+  - Product description: §0 describes the product only as "ingest notes, extract
+    action items, persist, create Gmail drafts", based on your rules. Tell me
+    if anything there is wrong.
+
+  I'm waiting for your approval before the next task.
